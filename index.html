@@ -4,52 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>المحاكي الهندسي والطبي ثلاثي الأبعاد لغرفة العمليات (3D Operating Room)</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Tajawal (including Black 900 weight) for clean Arabic typography -->
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-  <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- Three.js & OrbitControls -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
   <style>
-    * {
-      font-family: 'Tajawal', sans-serif;
-      box-sizing: border-box;
-    }
-    h1, h2, h3, h4, .pin-badge, .pin-label, button {
-      font-weight: 800;
-    }
-    p, li, span, label, input, select, textarea, pre {
-      font-weight: 500;
-    }
+    * { font-family: 'Tajawal', sans-serif; box-sizing: border-box; }
+    h1, h2, h3, h4, .pin-badge, .pin-label, button { font-weight: 800; }
+    p, li, span, label, input, select, textarea, pre { font-weight: 500; }
 
     body, html {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #0b1320;
-      color: #ffffff;
-      user-select: none;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background-color: #0b1320; color: #ffffff; user-select: none;
     }
 
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 1;
-    }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
 
-    /* Glassmorphism Panels - Purple & White Theme */
     .glass-panel {
       background: linear-gradient(145deg, rgba(59, 7, 100, 0.92), rgba(88, 28, 135, 0.88));
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       border: 1.5px solid rgba(255, 255, 255, 0.35);
       box-shadow: 0 12px 32px rgba(46, 16, 101, 0.65);
     }
@@ -59,134 +34,44 @@
       border: 1px solid rgba(255, 255, 255, 0.25);
       transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
+    .glass-card:hover { background: rgba(255, 255, 255, 0.24); border-color: #ffffff; transform: translateY(-2px); }
+    .glass-card.active { background: #ffffff; color: #581c87 !important; border-color: #ffffff; box-shadow: 0 0 18px rgba(255, 255, 255, 0.55); }
+    .glass-card.active h4, .glass-card.active p, .glass-card.active i { color: #581c87 !important; }
 
-    .glass-card:hover {
-      background: rgba(255, 255, 255, 0.24);
-      border-color: #ffffff;
-      transform: translateY(-2px);
-    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(59, 7, 100, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.55); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ffffff; }
 
-    .glass-card.active {
-      background: #ffffff;
-      color: #581c87 !important;
-      border-color: #ffffff;
-      box-shadow: 0 0 18px rgba(255, 255, 255, 0.55);
-    }
-
-    .glass-card.active h4,
-    .glass-card.active p,
-    .glass-card.active i {
-      color: #581c87 !important;
-    }
-
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(59, 7, 100, 0.4);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.55);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #ffffff;
-    }
-
-    /* 3D Projected Hotspot Pins - Purple & White */
-    #hotspots-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 10;
-      overflow: hidden;
-    }
-
+    #hotspots-layer { position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
     .hotspot-pin {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      pointer-events: auto;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: transform 0.2s ease, opacity 0.25s ease;
+      position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; transition: transform 0.2s ease, opacity 0.25s ease;
     }
-
-    .hotspot-pin:hover {
-      z-index: 30;
-      transform: translate(-50%, -50%) scale(1.12);
-    }
+    .hotspot-pin:hover { z-index: 30; transform: translate(-50%, -50%) scale(1.12); }
 
     .pin-badge {
-      width: 32px;
-      height: 32px;
-      border-radius: 9999px;
-      background: linear-gradient(135deg, #7e22ce, #581c87);
-      color: #ffffff;
-      font-weight: 900;
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 15px rgba(168, 85, 247, 0.9);
-      position: relative;
+      width: 32px; height: 32px; border-radius: 9999px;
+      background: linear-gradient(135deg, #7e22ce, #581c87); color: #ffffff;
+      font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center;
+      border: 2px solid #ffffff; box-shadow: 0 0 15px rgba(168, 85, 247, 0.9); position: relative;
     }
-
     @media (max-width: 639px) {
-      .pin-badge {
-        width: 26px;
-        height: 26px;
-        font-size: 11px;
-      }
-      .pin-label {
-        font-size: 10px;
-        padding: 2px 7px;
-        border-radius: 8px;
-        max-width: 115px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
+      .pin-badge { width: 26px; height: 26px; font-size: 11px; }
+      .pin-label { font-size: 10px; padding: 2px 7px; border-radius: 8px; max-width: 115px; overflow: hidden; text-overflow: ellipsis; }
     }
-
     .pin-badge::after {
-      content: '';
-      position: absolute;
-      inset: -5px;
-      border-radius: 9999px;
-      border: 2px solid rgba(255, 255, 255, 0.75);
-      animation: pulseRing 2s infinite;
+      content: ''; position: absolute; inset: -5px; border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.75); animation: pulseRing 2s infinite;
     }
-
-    .hotspot-pin.selected .pin-badge {
-      background: #ffffff;
-      color: #6b21a8;
-      border-color: #a855f7;
-      box-shadow: 0 0 20px rgba(255, 255, 255, 0.95);
-    }
+    .hotspot-pin.selected .pin-badge { background: #ffffff; color: #6b21a8; border-color: #a855f7; box-shadow: 0 0 20px rgba(255, 255, 255, 0.95); }
 
     .pin-label {
-      background: #ffffff;
-      color: #4c1d95;
-      padding: 4px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 900;
-      white-space: nowrap;
-      border: 1.5px solid #9333ea;
-      box-shadow: 0 4px 14px rgba(59, 7, 100, 0.45);
-      opacity: 0.96;
+      background: #ffffff; color: #4c1d95; padding: 4px 12px; border-radius: 10px;
+      font-size: 12px; font-weight: 900; white-space: nowrap; border: 1.5px solid #9333ea;
+      box-shadow: 0 4px 14px rgba(59, 7, 100, 0.45); opacity: 0.96;
     }
-
-    .hotspot-pin:hover .pin-label,
-    .hotspot-pin.selected .pin-label {
-      background: #6b21a8;
-      color: #ffffff;
-      border-color: #ffffff;
-    }
+    .hotspot-pin:hover .pin-label, .hotspot-pin.selected .pin-label { background: #6b21a8; color: #ffffff; border-color: #ffffff; }
 
     @keyframes pulseRing {
       0% { transform: scale(0.9); opacity: 0.9; }
@@ -194,103 +79,49 @@
       100% { transform: scale(1.45); opacity: 0; }
     }
 
-    /* Drawer Transitions */
-    .drawer-right {
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .drawer-right.closed {
-      transform: translateX(110%);
-    }
+    .drawer-right { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .drawer-right.closed { transform: translateX(110%); }
+    .drawer-left { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .drawer-left.closed { transform: translateX(-110%); }
 
-    .drawer-left {
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .drawer-left.closed {
-      transform: translateX(-110%);
-    }
-
-    /* Loading Overlay */
     #loader {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
+      position: fixed; inset: 0; z-index: 100;
       background: radial-gradient(circle at center, #3b0764 0%, #1e1b4b 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      transition: opacity 0.5s ease;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity 0.4s ease;
     }
 
     #device-photo-viewer {
-      position: fixed;
-      inset: 0;
-      z-index: 999999;
-      background: #000000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: env(safe-area-inset-top, 12px) env(safe-area-inset-right, 12px) env(safe-area-inset-bottom, 12px) env(safe-area-inset-left, 12px);
-      touch-action: manipulation;
+      position: fixed; inset: 0; z-index: 999999; background: #000000; display: none;
+      align-items: center; justify-content: center; padding: 16px; touch-action: manipulation;
     }
     #device-photo-viewer.active { display: flex; }
-    #device-photo-viewer img {
-      max-width: 100vw;
-      max-height: 100dvh;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-      user-select: none;
-      -webkit-user-drag: none;
-      border-radius: 6px;
-    }
+    #device-photo-viewer img { max-width: 100vw; max-height: 100dvh; object-fit: contain; border-radius: 6px; }
     #device-photo-close {
-      position: fixed;
-      top: calc(env(safe-area-inset-top, 0px) + 14px);
-      inset-inline-end: calc(env(safe-area-inset-right, 0px) + 14px);
-      width: 44px;
-      height: 44px;
-      border-radius: 9999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.55);
-      background: rgba(88, 28, 135, 0.85);
-      color: #ffffff;
-      font-size: 24px;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      z-index: 1000000;
+      position: fixed; top: 16px; inset-inline-end: 16px; width: 44px; height: 44px;
+      border-radius: 9999px; border: 1.5px solid rgba(255,255,255,0.55); background: rgba(88,28,135,0.85);
+      color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1000000;
     }
-    body.photo-isolated-mode header,
-    body.photo-isolated-mode aside,
-    body.photo-isolated-mode footer,
-    body.photo-isolated-mode #hotspots-layer,
-    body.photo-isolated-mode #canvas-container,
-    body.photo-isolated-mode #feedback-modal,
-    body.photo-isolated-mode #loader {
-      display: none !important;
-    }
+    body.photo-isolated-mode header, body.photo-isolated-mode aside, body.photo-isolated-mode footer,
+    body.photo-isolated-mode #hotspots-layer, body.photo-isolated-mode #canvas-container,
+    body.photo-isolated-mode #feedback-modal, body.photo-isolated-mode #loader { display: none !important; }
   </style>
 </head>
 <body>
 
-  <!-- Loading Screen -->
   <div id="loader">
     <div class="w-16 h-16 border-4 border-white/30 border-t-white rounded-full animate-spin mb-4"></div>
     <h2 class="text-xl text-white mb-1">جاري بناء نموذج غرفة العمليات ثلاثي الأبعاد...</h2>
     <p class="text-sm text-purple-200">تجهيز الأنظمة الطبية، التدفق الصفائحي HEPA، والمعدات الجراحية</p>
+    <button id="loader-skip-btn" type="button" class="mt-4 px-4 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs text-white border border-white/40">
+      دخول مباشر
+    </button>
   </div>
 
-  <!-- 3D WebGL Canvas Container -->
   <div id="canvas-container"></div>
-
-  <!-- 3D Projected HTML Hotspots Layer -->
   <div id="hotspots-layer"></div>
 
-  <!-- Top Header Bar -->
   <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <!-- Brand & Title -->
     <div class="glass-panel px-4 py-2.5 rounded-2xl flex items-center gap-3 pointer-events-auto">
       <div class="w-10 h-10 rounded-xl bg-white text-purple-900 flex items-center justify-center shadow-lg">
         <i class="fa-solid fa-hospital-user text-lg"></i>
@@ -301,352 +132,151 @@
       </div>
     </div>
 
-    <!-- Quick Toggles & Tour Controls -->
     <div class="glass-panel px-3 py-2 rounded-2xl flex flex-nowrap items-center gap-2 pointer-events-auto overflow-x-auto max-w-full">
       <button id="btn-toggle-index" class="px-3 py-1.5 rounded-xl bg-white hover:bg-purple-100 text-xs text-purple-900 border border-white flex items-center gap-1.5 transition shadow shrink-0">
-        <i class="fa-solid fa-list-ul"></i>
-        <span>فهرس الأجزاء (12)</span>
+        <i class="fa-solid fa-list-ul"></i><span>فهرس الأجزاء (12)</span>
       </button>
-
       <button id="btn-toggle-airflow" class="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-600 text-xs text-white border border-white/40 flex items-center gap-1.5 transition shadow shrink-0">
-        <i class="fa-solid fa-wind"></i>
-        <span id="airflow-btn-text">إخفاء تدفق الهواء HEPA</span>
+        <i class="fa-solid fa-wind"></i><span id="airflow-btn-text">إخفاء تدفق الهواء HEPA</span>
       </button>
-
       <button id="btn-toggle-patient" class="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-600 text-xs text-white border border-white/40 flex items-center gap-1.5 transition shadow shrink-0">
-        <i class="fa-solid fa-user-injured"></i>
-        <span id="patient-btn-text">إخفاء المريض</span>
+        <i class="fa-solid fa-user-injured"></i><span id="patient-btn-text">إخفاء المريض</span>
       </button>
-
       <button id="btn-toggle-zones" class="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-600 text-xs text-white border border-white/40 flex items-center gap-1.5 transition shadow shrink-0">
-        <i class="fa-solid fa-shield-virus"></i>
-        <span id="zones-btn-text">مناطق التعقيم</span>
+        <i class="fa-solid fa-shield-virus"></i><span id="zones-btn-text">مناطق التعقيم</span>
       </button>
-
       <button id="btn-toggle-services" class="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-600 text-xs text-white border border-white/40 flex items-center gap-1.5 transition shadow shrink-0">
-        <i class="fa-solid fa-route"></i>
-        <span id="services-btn-text">خطوط الغازات والخلوص</span>
+        <i class="fa-solid fa-route"></i><span id="services-btn-text">خطوط الغازات والخلوص</span>
       </button>
-
       <button id="btn-open-feedback" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs text-purple-950 border border-white/60 flex items-center gap-1.5 transition shadow shrink-0">
-        <i class="fa-solid fa-comment-medical"></i>
-        <span>ملاحظة مختص</span>
+        <i class="fa-solid fa-comment-medical"></i><span>ملاحظة مختص</span>
       </button>
-
       <button id="btn-toggle-pins" class="px-3 py-1.5 rounded-xl bg-purple-900/90 hover:bg-purple-800 text-xs text-white border border-white/40 flex items-center gap-1.5 transition shrink-0">
-        <i class="fa-solid fa-map-pin text-purple-200"></i>
-        <span id="pins-btn-text">إخفاء المؤشرات</span>
+        <i class="fa-solid fa-map-pin text-purple-200"></i><span id="pins-btn-text">إخفاء المؤشرات</span>
       </button>
-
-      <button id="btn-fullscreen" title="ملء الشاشة / خروج" class="px-3 py-1.5 rounded-xl bg-purple-950/85 hover:bg-white hover:text-purple-900 text-xs text-white border border-white/40 flex items-center gap-1.5 transition shrink-0">
-        <i id="fullscreen-icon" class="fa-solid fa-expand"></i>
-        <span id="fullscreen-text">ملء الشاشة</span>
+      <button id="btn-fullscreen" class="px-3 py-1.5 rounded-xl bg-purple-950/85 hover:bg-white hover:text-purple-900 text-xs text-white border border-white/40 flex items-center gap-1.5 transition shrink-0">
+        <i id="fullscreen-icon" class="fa-solid fa-expand"></i><span id="fullscreen-text">ملء الشاشة</span>
       </button>
-
       <div class="h-5 w-[1px] bg-white/30 shrink-0"></div>
-
-      <!-- Guided Tour Controls -->
       <div class="flex items-center gap-1 bg-purple-950/80 p-1 rounded-xl border border-white/30 shrink-0">
-        <button id="btn-prev-part" title="الجزء السابق" class="px-2.5 py-1 rounded-lg hover:bg-white hover:text-purple-900 text-white text-xs transition">
-          <i class="fa-solid fa-chevron-right"></i> السابق
-        </button>
+        <button id="btn-prev-part" class="px-2.5 py-1 rounded-lg hover:bg-white hover:text-purple-900 text-white text-xs transition"><i class="fa-solid fa-chevron-right"></i> السابق</button>
         <span id="tour-indicator" class="px-2 text-[11px] text-purple-100">جولة تفاعلية</span>
-        <button id="btn-next-part" title="الجزء التالي" class="px-2.5 py-1 rounded-lg hover:bg-white hover:text-purple-900 text-white text-xs transition">
-          التالي <i class="fa-solid fa-chevron-left"></i>
-        </button>
+        <button id="btn-next-part" class="px-2.5 py-1 rounded-lg hover:bg-white hover:text-purple-900 text-white text-xs transition">التالي <i class="fa-solid fa-chevron-left"></i></button>
       </div>
     </div>
   </header>
 
-  <!-- Right Sidebar: Index of OR Systems/Equipment (Purple & White) -->
   <aside id="index-drawer" class="drawer-right fixed top-20 right-3 bottom-20 w-72 sm:w-80 glass-panel rounded-2xl z-20 flex flex-col overflow-hidden">
     <div class="p-3.5 border-b border-white/25 flex items-center justify-between bg-purple-950/60">
-      <div class="flex items-center gap-2">
-        <i class="fa-solid fa-layer-group text-white"></i>
-        <h2 class="text-sm text-white">مكونات وأنظمة غرفة العمليات</h2>
-      </div>
-      <button id="close-index-btn" class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white text-white hover:text-purple-900 flex items-center justify-center transition">
-        <i class="fa-solid fa-xmark text-xs"></i>
-      </button>
+      <div class="flex items-center gap-2"><i class="fa-solid fa-layer-group text-white"></i><h2 class="text-sm text-white">مكونات وأنظمة غرفة العمليات</h2></div>
+      <button id="close-index-btn" class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white text-white hover:text-purple-900 flex items-center justify-center transition"><i class="fa-solid fa-xmark text-xs"></i></button>
     </div>
-
-    <div class="p-2.5 bg-white/10 border-b border-white/20 text-[11px] text-purple-100 flex items-center gap-2">
-      <i class="fa-solid fa-hand-pointer text-white"></i>
-      <span>اضغط على أي عنصر في القائمة أو في المجسم ثلاثي الأبعاد لعرض الشرح الهندسي والطبي.</span>
+    <div id="zones-legend" class="hidden p-2.5 bg-purple-950/90 border-b border-white/25 text-[11px] space-y-1">
+      <div class="text-sky-100">■ منطقة مقيدة معقمة (Restricted Zone - LAF)</div>
+      <div class="text-amber-100">■ منطقة شبه مقيدة (Semi-Restricted)</div>
     </div>
-
-    <!-- Clean vs. Semi-Restricted Zones Legend (Hidden until toggled) -->
-    <div id="zones-legend" class="hidden p-2.5 bg-purple-950/90 border-b border-white/25 text-[11px] space-y-1.5">
-      <div class="text-purple-100 font-bold">مناطق التعقيم والحركة (FGI / ASHRAE 170):</div>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-sm bg-sky-400/70 border border-white inline-block shrink-0"></span>
-        <span class="text-sky-100">منطقة مقيدة معقمة (Restricted Zone - LAF)</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-sm bg-amber-400/70 border border-white inline-block shrink-0"></span>
-        <span class="text-amber-100">منطقة شبه مقيدة (Semi-Restricted - حركة الطاقم)</span>
-      </div>
+    <div id="services-legend" class="hidden p-2.5 bg-purple-950/90 border-b border-white/25 text-[11px] space-y-1">
+      <div class="text-emerald-100">— أوكسجين طبي (O2)</div>
+      <div class="text-amber-100">— شفط جراحي (Vacuum)</div>
+      <div class="text-fuchsia-100">■ نطاق حركة وخلوص الطاولة</div>
     </div>
-
-    <!-- Medical Gas Lines & Clearances Legend (Hidden until toggled) -->
-    <div id="services-legend" class="hidden p-2.5 bg-purple-950/90 border-b border-white/25 text-[11px] space-y-1.5">
-      <div class="text-purple-100 font-bold">خطوط الغازات الطبية ومساحات الخلوص (Clearances):</div>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-1.5 rounded-full bg-emerald-400 inline-block shrink-0"></span>
-        <span class="text-emerald-100">أوكسجين طبي (O2) ومسار التخدير</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-1.5 rounded-full bg-amber-300 inline-block shrink-0"></span>
-        <span class="text-amber-100">شفط جراحي (Vacuum) وخدمات الجراحة</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-sm bg-fuchsia-400/35 border border-fuchsia-300 inline-block shrink-0"></span>
-        <span class="text-fuchsia-100">نطاق حركة وخلوص الطاولة والأجهزة</span>
-      </div>
-    </div>
-
-    <div id="parts-list" class="flex-1 overflow-y-auto p-2.5 space-y-2">
-      <!-- Populated dynamically via JS -->
-    </div>
+    <div id="parts-list" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
   </aside>
 
-  <!-- Left Sidebar: Detailed Engineering & Medical Inspector Drawer (Purple & White Theme) -->
   <aside id="detail-drawer" class="drawer-left closed fixed top-20 left-3 bottom-20 w-[92vw] sm:w-[430px] bg-white text-purple-950 border-2 border-purple-700 shadow-2xl rounded-2xl z-30 flex flex-col overflow-hidden">
-    <!-- Header (Deep Purple with White Text) -->
     <div class="p-4 border-b border-purple-200 bg-gradient-to-l from-purple-900 via-purple-800 to-purple-700 flex items-start justify-between gap-2">
       <div class="flex items-center gap-3">
-        <div id="detail-number" class="w-10 h-10 rounded-xl bg-white text-purple-900 text-lg flex items-center justify-center shadow-lg shrink-0">
-          1
-        </div>
+        <div id="detail-number" class="w-10 h-10 rounded-xl bg-white text-purple-900 text-lg flex items-center justify-center shadow-lg shrink-0">1</div>
         <div>
-          <span id="detail-category" class="text-[11px] uppercase tracking-wider text-purple-200 block">التجهيزات الجراحية</span>
-          <h2 id="detail-title" class="text-base sm:text-lg text-white leading-snug">طاولة العمليات الجراحية</h2>
-          <p id="detail-en-title" class="text-xs text-purple-200" dir="ltr">Surgical Operating Table</p>
+          <span id="detail-category" class="text-[11px] uppercase tracking-wider text-purple-200 block"></span>
+          <h2 id="detail-title" class="text-base sm:text-lg text-white leading-snug"></h2>
+          <p id="detail-en-title" class="text-xs text-purple-200" dir="ltr"></p>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="exit-component-btn" title="خروج إلى النظرة الشاملة" class="px-2.5 h-8 rounded-xl bg-amber-300 hover:bg-amber-200 text-purple-950 text-xs flex items-center gap-1 transition">
-          <i class="fa-solid fa-right-from-bracket"></i>
-          <span>خروج</span>
-        </button>
-        <button id="close-detail-btn" title="إغلاق اللوحة" class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white text-white hover:text-purple-900 flex items-center justify-center transition">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <button id="exit-component-btn" class="px-2.5 h-8 rounded-xl bg-amber-300 hover:bg-amber-200 text-purple-950 text-xs flex items-center gap-1 transition"><i class="fa-solid fa-right-from-bracket"></i><span>خروج</span></button>
+        <button id="close-detail-btn" class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white text-white hover:text-purple-900 flex items-center justify-center transition"><i class="fa-solid fa-xmark"></i></button>
       </div>
     </div>
-
-    <!-- Scrollable Detailed Content (Clean White Cards with Purple Accents) -->
     <div id="detail-content" class="flex-1 overflow-y-auto p-4 space-y-3.5 text-sm leading-relaxed bg-purple-50/70">
       <div class="bg-white rounded-xl p-3.5 border border-purple-200 shadow-sm">
-        <h3 class="text-purple-800 text-xs mb-1.5 flex items-center gap-1.5">
-          <i class="fa-solid fa-stethoscope text-purple-600"></i>
-          <span>الوظيفة الطبية والهندسية</span>
-        </h3>
+        <h3 class="text-purple-800 text-xs mb-1.5">الوظيفة الطبية والهندسية</h3>
         <p id="detail-function" class="text-slate-800 text-xs sm:text-[13px]"></p>
       </div>
-
       <div class="bg-white rounded-xl p-3.5 border border-purple-200 shadow-sm">
-        <h3 class="text-purple-800 text-xs mb-1.5 flex items-center gap-1.5">
-          <i class="fa-solid fa-gears text-purple-600"></i>
-          <span>المكونات الهندسية وآلية العمل</span>
-        </h3>
+        <h3 class="text-purple-800 text-xs mb-1.5">المكونات الهندسية وآلية العمل</h3>
         <ul id="detail-components" class="list-disc list-inside space-y-1.5 text-slate-800 text-xs sm:text-[13px]"></ul>
       </div>
-
       <div class="bg-purple-100/80 rounded-xl p-3.5 border border-purple-300 shadow-sm">
-        <h3 class="text-purple-900 text-xs mb-1.5 flex items-center gap-1.5">
-          <i class="fa-solid fa-ruler-combined text-purple-700"></i>
-          <span>المواصفات الفنية والمعايير العالمية</span>
-        </h3>
+        <h3 class="text-purple-900 text-xs mb-1.5">المواصفات الفنية والمعايير العالمية</h3>
         <div id="detail-specs" class="space-y-1.5 text-purple-950 text-xs sm:text-[13px]"></div>
       </div>
-
       <div class="bg-white rounded-xl p-3.5 border-r-4 border-r-purple-700 border border-purple-200 shadow-sm">
-        <h3 class="text-purple-900 text-xs mb-1.5 flex items-center gap-1.5">
-          <i class="fa-solid fa-shield-halved text-purple-700"></i>
-          <span>متطلبات السلامة والتعقيم والصيانة</span>
-        </h3>
+        <h3 class="text-purple-900 text-xs mb-1.5">متطلبات السلامة والتعقيم والصيانة</h3>
         <p id="detail-safety" class="text-slate-800 text-xs sm:text-[13px]"></p>
       </div>
-
       <div class="bg-white rounded-xl p-3 border border-purple-200 shadow-sm">
-        <h3 class="text-purple-800 text-xs mb-2 flex items-center gap-1.5">
-          <i class="fa-solid fa-display text-purple-600"></i>
-          <span>تبديل عرض الشاشات التفاعلية في الغرفة</span>
-        </h3>
+        <h3 class="text-purple-800 text-xs mb-2">تبديل عرض الشاشات التفاعلية في الغرفة</h3>
         <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-          <button data-screen-mode="vitals" class="screen-mode-btn py-1.5 px-2 rounded-lg bg-purple-800 text-white transition">
-            علامات حيوية
-          </button>
-          <button data-screen-mode="endo" class="screen-mode-btn py-1.5 px-2 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 transition">
-            صورة منظار
-          </button>
-          <button data-screen-mode="pacs" class="screen-mode-btn py-1.5 px-2 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 transition">
-            أشعة PACS
-          </button>
+          <button data-screen-mode="vitals" class="screen-mode-btn py-1.5 px-2 rounded-lg bg-purple-800 text-white transition">علامات حيوية</button>
+          <button data-screen-mode="endo" class="screen-mode-btn py-1.5 px-2 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 transition">صورة منظار</button>
+          <button data-screen-mode="pacs" class="screen-mode-btn py-1.5 px-2 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 transition">أشعة PACS</button>
         </div>
       </div>
     </div>
-
-    <!-- Interactive Operating Table Remote Control Panel -->
     <div id="table-remote-panel" class="hidden mx-4 mb-3 p-3.5 rounded-xl bg-purple-900 text-white border border-purple-400 shadow-lg">
-      <div class="flex items-center justify-between mb-2.5 border-b border-purple-700 pb-2">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
-          <h4 class="text-xs text-white">جهاز التحكم اليدوي للطاولة (Hand Control)</h4>
-        </div>
-        <button id="btn-table-reset" class="px-2.5 py-0.5 rounded bg-white hover:bg-purple-100 text-[11px] text-purple-900 transition">
-          <i class="fa-solid fa-rotate-left ml-1"></i>وضع الصفر (0°)
-        </button>
+      <div class="flex items-center justify-between mb-2 border-b border-purple-700 pb-1.5">
+        <h4 class="text-xs text-white">جهاز التحكم اليدوي للطاولة</h4>
+        <button id="btn-table-reset" class="px-2.5 py-0.5 rounded bg-white text-[11px] text-purple-900">وضع الصفر (0°)</button>
       </div>
-
-      <div class="grid grid-cols-2 gap-2 text-[11px]">
-        <div class="bg-purple-950/70 p-2 rounded-lg border border-purple-700 flex flex-col items-center">
-          <span class="text-purple-200 mb-1.5">الارتفاع (Height)</span>
-          <div class="flex items-center gap-1.5 w-full">
-            <button data-table-cmd="heightUp" class="table-ctrl-btn flex-1 py-1.5 rounded bg-white/15 hover:bg-white text-white hover:text-purple-900 transition">
-              <i class="fa-solid fa-arrow-up"></i> رفع
-            </button>
-            <button data-table-cmd="heightDown" class="table-ctrl-btn flex-1 py-1.5 rounded bg-white/15 hover:bg-white text-white hover:text-purple-900 transition">
-              <i class="fa-solid fa-arrow-down"></i> خفض
-            </button>
-          </div>
-        </div>
-
-        <div class="bg-purple-950/70 p-2 rounded-lg border border-purple-700 flex flex-col items-center">
-          <span class="text-purple-200 mb-1.5">الإمالة الطولية (Trend.)</span>
-          <div class="flex items-center gap-1.5 w-full">
-            <button data-table-cmd="trendHeadDown" class="table-ctrl-btn flex-1 py-1.5 rounded bg-white/15 hover:bg-white text-white hover:text-purple-900 transition">
-              <i class="fa-solid fa-angle-down"></i> رأس أسفل
-            </button>
-            <button data-table-cmd="trendHeadUp" class="table-ctrl-btn flex-1 py-1.5 rounded bg-white/15 hover:bg-white text-white hover:text-purple-900 transition">
-              <i class="fa-solid fa-angle-up"></i> رأس أعلى
-            </button>
-          </div>
-        </div>
-
-        <div class="bg-purple-950/70 p-2 rounded-lg border border-purple-700 flex flex-col items-center">
-          <span class="text-purple-200 mb-1.5">الإمالة الجانبية (Tilt)</span>
-          <div class="flex items-center gap-1.5 w-full">
-            <button data-table-cmd="tiltLeft" class="table-ctrl-btn flex-1 py-1.5 rounded bg-white/15 hover:bg-white text-white hover:text-purple-900 transition">
-              <i class="fa-solid fa-arrow-right"></i> يسار
-            </button>
-            <button data-table-cmd="tiltRight" class="table-ctrl-btn flex-1 py-1.5 rounded bg-white/15 hover:bg-white text-white hover:text-purple-900 transition">
-              يمين <i class="fa-solid fa-arrow-left"></i>
-            </button>
-          </div>
-        </div>
-
-        <div class="bg-purple-950/70 p-2 rounded-lg border border-purple-700 flex flex-col items-center">
-          <span class="text-purple-200 mb-1.5">مسند الظهر (Backrest)</span>
-          <div class="flex items-center gap-1.5 w-full">
-            <button data-table-cmd="backUp" class="table-ctrl-btn flex-1 py-1.5 rounded bg-white/15 hover:bg-white text-white hover:text-purple-900 transition">
-              <i class="fa-solid fa-chevron-up"></i> رفع
-            </button>
-            <button data-table-cmd="backDown" class="table-ctrl-btn flex-1 py-1.5 rounded bg-white/15 hover:bg-white text-white hover:text-purple-900 transition">
-              <i class="fa-solid fa-chevron-down"></i> خفض
-            </button>
-          </div>
-        </div>
+      <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+        <button data-table-cmd="heightUp" class="table-ctrl-btn py-1.5 rounded bg-white/15 hover:bg-white hover:text-purple-900">رفع</button>
+        <button data-table-cmd="heightDown" class="table-ctrl-btn py-1.5 rounded bg-white/15 hover:bg-white hover:text-purple-900">خفض</button>
+        <button data-table-cmd="trendHeadDown" class="table-ctrl-btn py-1.5 rounded bg-white/15 hover:bg-white hover:text-purple-900">رأس أسفل</button>
+        <button data-table-cmd="trendHeadUp" class="table-ctrl-btn py-1.5 rounded bg-white/15 hover:bg-white hover:text-purple-900">رأس أعلى</button>
+        <button data-table-cmd="tiltLeft" class="table-ctrl-btn py-1.5 rounded bg-white/15 hover:bg-white hover:text-purple-900">إمالة يسار</button>
+        <button data-table-cmd="tiltRight" class="table-ctrl-btn py-1.5 rounded bg-white/15 hover:bg-white hover:text-purple-900">إمالة يمين</button>
+        <button data-table-cmd="backUp" class="table-ctrl-btn py-1.5 rounded bg-white/15 hover:bg-white hover:text-purple-900">رفع الظهر</button>
+        <button data-table-cmd="backDown" class="table-ctrl-btn py-1.5 rounded bg-white/15 hover:bg-white hover:text-purple-900">خفض الظهر</button>
       </div>
     </div>
-
-    <!-- Drawer Footer Navigation -->
     <div class="p-3 border-t border-purple-200 bg-purple-100 flex items-center justify-between gap-2">
-      <button id="drawer-prev-btn" class="px-3 py-2 rounded-xl bg-white hover:bg-purple-200 text-xs text-purple-900 border border-purple-300 flex items-center gap-1.5 transition">
-        <i class="fa-solid fa-arrow-right"></i>
-        <span>السابق</span>
-      </button>
-
-      <button id="drawer-focus-btn" class="px-3 py-2 rounded-xl bg-purple-800 hover:bg-purple-700 text-xs text-white flex items-center gap-1.5 transition shadow">
-        <i class="fa-solid fa-crosshairs"></i>
-        <span>إعادة توسيط الكاميرا</span>
-      </button>
-
-      <button id="drawer-next-btn" class="px-3 py-2 rounded-xl bg-white hover:bg-purple-200 text-xs text-purple-900 border border-purple-300 flex items-center gap-1.5 transition">
-        <span>التالي</span>
-        <i class="fa-solid fa-arrow-left"></i>
-      </button>
+      <button id="drawer-prev-btn" class="px-3 py-2 rounded-xl bg-white text-xs text-purple-900 border border-purple-300">السابق</button>
+      <button id="drawer-focus-btn" class="px-3 py-2 rounded-xl bg-purple-800 text-xs text-white shadow">صورة معزولة</button>
+      <button id="drawer-next-btn" class="px-3 py-2 rounded-xl bg-white text-xs text-purple-900 border border-purple-300">التالي</button>
     </div>
   </aside>
 
-  <!-- Specialist Feedback / Notes Modal -->
   <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white text-purple-950 border-2 border-purple-700 rounded-2xl w-full max-w-md p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between border-b border-purple-200 pb-2.5">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-comment-medical text-purple-700 text-lg"></i>
-          <h3 class="text-sm sm:text-base text-purple-900">تسجيل ملاحظة من أهل الاختصاص</h3>
-        </div>
-        <button id="close-feedback-btn" class="w-7 h-7 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 flex items-center justify-center">
-          <i class="fa-solid fa-xmark text-xs"></i>
-        </button>
+        <h3 class="text-sm sm:text-base text-purple-900">تسجيل ملاحظة من أهل الاختصاص</h3>
+        <button id="close-feedback-btn" class="w-7 h-7 rounded-lg bg-purple-100 text-purple-900"><i class="fa-solid fa-xmark text-xs"></i></button>
       </div>
-
       <div class="space-y-2 text-xs">
-        <div>
-          <label class="block text-purple-900 mb-1">اسم الطبيب / المهندس وتخصصه:</label>
-          <input id="fb-reviewer" type="text" placeholder="مثال: د. علي - جراحة عامة / م. سارة - أجهزة طبية" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-purple-50/60 text-slate-900 focus:outline-none focus:border-purple-700" />
-        </div>
-
-        <div>
-          <label class="block text-purple-900 mb-1">العنصر أو النظام المقصود:</label>
-          <select id="fb-part" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-purple-50/60 text-slate-900 focus:outline-none focus:border-purple-700">
-            <option value="عام - تصميم غرفة العمليات بالكامل">عام - تصميم غرفة العمليات بالكامل</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-purple-900 mb-1">نص الملاحظة أو التعديل المقترح:</label>
-          <textarea id="fb-note" rows="3" placeholder="اكتب ملاحظتك حول الموقع، الأبعاد، التهوية، أو المواصفات..." class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-purple-50/60 text-slate-900 focus:outline-none focus:border-purple-700"></textarea>
-        </div>
+        <input id="fb-reviewer" type="text" placeholder="اسم الطبيب / المهندس وتخصصه" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-purple-50/60 text-slate-900" />
+        <select id="fb-part" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-purple-50/60 text-slate-900">
+          <option value="عام - تصميم غرفة العمليات بالكامل">عام - تصميم غرفة العمليات بالكامل</option>
+        </select>
+        <textarea id="fb-note" rows="3" placeholder="اكتب ملاحظتك..." class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-purple-50/60 text-slate-900"></textarea>
       </div>
-
-      <div class="bg-purple-50 border border-purple-200 rounded-xl p-2.5">
-        <div class="text-[11px] text-purple-800 mb-1">النص الجاهز للنسخ والإرسال:</div>
-        <pre id="fb-preview" class="text-[11px] text-slate-800 whitespace-pre-wrap break-words max-h-28 overflow-y-auto"></pre>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button id="btn-copy-feedback" class="px-4 py-2 rounded-xl bg-gradient-to-l from-purple-800 to-purple-600 hover:from-purple-700 hover:to-purple-500 text-white text-xs flex items-center gap-1.5 shadow">
-          <i class="fa-solid fa-copy"></i>
-          <span id="copy-fb-text">نسخ الملاحظة</span>
-        </button>
+      <pre id="fb-preview" class="text-[11px] text-slate-800 bg-purple-50 border border-purple-200 rounded-xl p-2.5 whitespace-pre-wrap"></pre>
+      <div class="flex justify-end">
+        <button id="btn-copy-feedback" class="px-4 py-2 rounded-xl bg-purple-800 text-white text-xs"><span id="copy-fb-text">نسخ الملاحظة</span></button>
       </div>
     </div>
   </div>
 
-  <!-- Bottom Camera Presets & Interaction Hint Bar (Purple & White) -->
-  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col sm:flex-row items-center justify-between gap-2 pointer-events-none">
-    <div class="glass-panel p-1.5 rounded-2xl flex flex-wrap sm:flex-wrap items-center justify-start sm:justify-center gap-1.5 pointer-events-auto max-w-full overflow-x-auto">
-      <span class="text-[11px] text-purple-200 px-2 hidden md:inline">
-        <i class="fa-solid fa-video text-white ml-1"></i>زوايا الرؤية:
-      </span>
-      <button data-preset="overview" class="cam-preset-btn active px-2.5 sm:px-3 py-1.5 rounded-xl bg-white text-purple-900 text-[11px] sm:text-xs whitespace-nowrap transition shadow">
-        نظرة شاملة
-      </button>
-      <button data-preset="surgical" class="cam-preset-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-950/80 hover:bg-white hover:text-purple-900 text-white text-[11px] sm:text-xs whitespace-nowrap transition">
-        منطقة الجراحة
-      </button>
-      <button data-preset="anesthesia" class="cam-preset-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-950/80 hover:bg-white hover:text-purple-900 text-white text-[11px] sm:text-xs whitespace-nowrap transition">
-        التخدير والأذرع
-      </button>
-      <button data-preset="hvac" class="cam-preset-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-950/80 hover:bg-white hover:text-purple-900 text-white text-[11px] sm:text-xs whitespace-nowrap transition">
-        السقف وفلتر HEPA
-      </button>
-      <button data-preset="walls" class="cam-preset-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-950/80 hover:bg-white hover:text-purple-900 text-white text-[11px] sm:text-xs whitespace-nowrap transition">
-        لوحة التحكم والجدران
-      </button>
-    </div>
-
-    <div class="glass-panel px-3.5 py-2 rounded-2xl text-[11px] text-white hidden lg:flex items-center gap-3 pointer-events-auto">
-      <span><i class="fa-solid fa-computer-mouse text-purple-200 ml-1"></i>سحب يسار: تدوير</span>
-      <span><i class="fa-solid fa-magnifying-glass-plus text-purple-200 ml-1"></i>عجلة الماوس: تقريب</span>
-      <span><i class="fa-solid fa-arrows-up-down-left-right text-purple-200 ml-1"></i>سحب يمين: تحريك</span>
+  <footer class="fixed bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="glass-panel p-1.5 rounded-2xl flex items-center gap-1.5 pointer-events-auto overflow-x-auto max-w-full">
+      <button data-preset="overview" class="cam-preset-btn active px-3 py-1.5 rounded-xl bg-white text-purple-900 text-xs whitespace-nowrap">نظرة شاملة</button>
+      <button data-preset="surgical" class="cam-preset-btn px-3 py-1.5 rounded-xl bg-purple-950/80 text-white text-xs whitespace-nowrap">منطقة الجراحة</button>
+      <button data-preset="anesthesia" class="cam-preset-btn px-3 py-1.5 rounded-xl bg-purple-950/80 text-white text-xs whitespace-nowrap">التخدير والأذرع</button>
+      <button data-preset="hvac" class="cam-preset-btn px-3 py-1.5 rounded-xl bg-purple-950/80 text-white text-xs whitespace-nowrap">السقف وفلتر HEPA</button>
+      <button data-preset="walls" class="cam-preset-btn px-3 py-1.5 rounded-xl bg-purple-950/80 text-white text-xs whitespace-nowrap">لوحة التحكم والجدران</button>
     </div>
   </footer>
 
-  <!-- Isolated Device Photo Viewer -->
   <div id="device-photo-viewer" aria-hidden="true">
     <button id="device-photo-close" type="button" aria-label="إغلاق">&times;</button>
     <img id="device-photo-img" src="" alt="" />
@@ -658,614 +288,45 @@
       if (!loader) return;
       loader.style.opacity = '0';
       loader.style.pointerEvents = 'none';
-      setTimeout(() => loader.remove(), 350);
+      setTimeout(() => { if (loader && loader.parentNode) loader.remove(); }, 250);
     }
 
+    const loaderFailSafe = setTimeout(hideLoader, 2000);
+    document.getElementById('loader-skip-btn').onclick = hideLoader;
+
+    const hasThree = typeof THREE !== 'undefined';
+    const V3 = (x, y, z) => hasThree ? new THREE.Vector3(x, y, z) : { x, y, z };
+
     const OR_COMPONENTS_DATA = [
-      {
-        id: 'operating_table',
-        number: 1,
-        category: 'التجهيزات الجراحية الأساسية',
-        title: 'طاولة العمليات الجراحية',
-        enTitle: 'Electro-Hydraulic Surgical Operating Table',
-        icon: 'fa-bed-pulse',
-        pinOffset: new THREE.Vector3(0, 1.15, 0),
-        camPos: new THREE.Vector3(2.3, 1.85, 2.2),
-        camTarget: new THREE.Vector3(0, 0.9, 0),
-        functionDesc: 'تُعد نقطة الارتكاز المركزية في غرفة العمليات؛ حيث توفر وضعية مستقرة وآمنة للمريض وتتيح للجراح الوصول المثالي لموقع الجراحة عبر إمالتها وتعديل ارتفاعها وزواياها بدقة متناهية.',
-        components: [
-          'قاعدة ثقيلة من الفولاذ المقاوم للصدأ مزودة بمكابح كهروميكانيكية.',
-          'عمود مركزي هيدروليكي/كهربائي للتحكم بالارتفاع والإمالة.',
-          'جهاز تحكم يدوي سلكي مضاد للماء (IPX6).',
-          'سطح مفصلي منفذ للأشعة السينية (Radiolucent) لاستخدام C-Arm.',
-          'وسائد طبية مضادة للكهرباء الساكنة وموزعة للضغط (Viscoelastic).'
-        ],
-        specs: [
-          'القدرة التحميلية: 250 - 450 كغم.',
-          'Trendelenburg / Reverse: ±25° إلى ±30°، الإمالة الجانبية: ±20°.',
-          'بطارية احتياطية مدمجة تكفي لعدة ساعات.',
-          'المعايير: IEC 60601-2-46.'
-        ],
-        safety: 'تأكيد قفل المكابح الأرضية، ربط التأريض، وتطهير السطح والوسائد بعد كل عملية.'
-      },
-      {
-        id: 'surgical_lights',
-        number: 2,
-        category: 'أنظمة الإضاءة الطبية',
-        title: 'مصابيح العمليات السقفية عديمة الظل',
-        enTitle: 'Dual-Arm Shadowless LED Surgical Lights',
-        icon: 'fa-lightbulb',
-        pinOffset: new THREE.Vector3(0.45, 2.35, 0.2),
-        camPos: new THREE.Vector3(2.5, 2.4, 2.3),
-        camTarget: new THREE.Vector3(0.2, 2.1, 0),
-        functionDesc: 'توفير إضاءة عالية الشدة ومركزة داخل التجويف الجراحي دون ظلال أو حرارة زائدة مع الحفاظ على دقة الألوان الطبيعية للأنسجة.',
-        components: [
-          'مظلتان ضوئيتان على أذرع مفصلية بزاوية دوران 360°.',
-          'مصفوفات LED متعددة العدسات مع تحكم بقطر البقعة الضوئية.',
-          'مقبض مركزي قابل للتعقيم بالبخار (Sterilizable Handle).',
-          'وضع إضاءة خاص للمناظير (Endo Mode).'
-        ],
-        specs: [
-          'الشدة: 100,000 - 160,000 لوكس على مسافة 1 متر.',
-          'مؤشر تجسيد الألوان (CRI) > 95، حرارة اللون 4000K - 5000K.',
-          'المعايير: IEC 60601-2-41.'
-        ],
-        safety: 'تصميم انسيابي لا يعيق التدفق الصفائحي مع بطارية طوارئ UPS.'
-      },
-      {
-        id: 'laminar_hepa',
-        number: 3,
-        category: 'التكييف والتحكم بالعدوى (HVAC)',
-        title: 'نظام التدفق الصفائحي وفلاتر HEPA',
-        enTitle: 'Laminar Airflow (LAF) Ceiling Canopy & HEPA Filters',
-        icon: 'fa-wind',
-        pinOffset: new THREE.Vector3(0, 3.15, 0),
-        camPos: new THREE.Vector3(3.1, 2.8, 3.1),
-        camTarget: new THREE.Vector3(0, 2.6, 0),
-        functionDesc: 'إنشاء ستارة هوائية معقمة تتحرك من الأعلى إلى الأسفل فوق منطقة الجراحة لدفع الملوثات بعيداً والحفاظ على ضغط موجب يمنع دخول الهواء غير المعقم.',
-        components: [
-          'وحدة سقفية LAF فوق طاولة العمليات.',
-          'فلاتر HEPA H14 بكفاءة ترشيح 99.995% عند 0.3 ميكرون.',
-          'ناشرات هواء مثقبة منخفضة الاضطراب.',
-          'حساسات فرق الضغط ومراقبة الحرارة والرطوبة.'
-        ],
-        specs: [
-          'معدل تغيير الهواء (ACH): 20 - 25+ مرة/ساعة.',
-          'الضغط الموجب: +2.5 إلى +15 باسكال، الحرارة 18-24°C، الرطوبة 30-60%.',
-          'المعايير: ASHRAE 170 و ISO 14644-1.'
-        ],
-        safety: 'منع فتح الأبواب المتكرر وفحص سلامة الفلاتر (DOP/PAO) سنوياً.'
-      },
-      {
-        id: 'anesthesia_workstation',
-        number: 4,
-        category: 'التخدير ومراقبة العلامات الحيوية',
-        title: 'محطة التخدير وجهاز مراقبة المريض',
-        enTitle: 'Anesthesia Workstation & Multi-Parameter Patient Monitor',
-        icon: 'fa-heart-pulse',
-        pinOffset: new THREE.Vector3(0, 1.55, -1.65),
-        camPos: new THREE.Vector3(1.65, 1.75, -0.35),
-        camTarget: new THREE.Vector3(-0.1, 1.25, -1.65),
-        functionDesc: 'تزويد المريض بالغازات وأبخرة التخدير وإدارة التنفس الاصطناعي والمراقبة المستمرة للعلامات الحيوية.',
-        components: [
-          'هيكل متحرك بأدراج للأدوية والمستلزمات.',
-          'مبخرات مزدوجة مع نظام تعشيق أمان.',
-          'مقاييس تدفق إلكترونية وعدادات ضغط الغازات.',
-          'دائرة تنفس ومنفسة آلية وشاشة مراقبة (ECG, SpO2, NIBP, EtCO2).'
-        ],
-        specs: [
-          'نظام تفريغ غازات التخدير (AGSS).',
-          'المعايير: IEC 60601-2-13.'
-        ],
-        safety: 'إجراء الفحص الذاتي واختبار التسرب (Leak Test) قبل كل مريض.'
-      },
-      {
-        id: 'ceiling_pendants',
-        number: 5,
-        category: 'البنية التحتية للغازات والطاقة',
-        title: 'الأذرع السقفية المعلقة (Pendants)',
-        enTitle: 'Articulated Ceiling Supply Units',
-        icon: 'fa-plug-circle-bolt',
-        pinOffset: new THREE.Vector3(-1.35, 1.9, -1.0),
-        camPos: new THREE.Vector3(0.8, 2.0, 1.1),
-        camTarget: new THREE.Vector3(-1.2, 1.65, -0.9),
-        functionDesc: 'توصيل الغازات الطبية والكهرباء المعزولة وشبكة البيانات من السقف بعيداً عن الأرضية لتقليل خطر التعثر وتسهيل التنظيف.',
-        components: [
-          'ذراع التخدير وذراع الجراحة بمكابح احتكاك.',
-          'مخارج غازات ملونة ومشفرة (O2, N2O, Air, Vacuum, AGSS).',
-          'مقابس كهربائية طبية متصلة بنظام العزل (IPS).'
-        ],
-        specs: [
-          'الحمولة: 80 - 150 كغم لكل ذراع.',
-          'المعايير: ISO 11197 و NFPA 99.'
-        ],
-        safety: 'فحص إحكام المخارج وعدم تجاوز الحمولة المسموحة.'
-      },
-      {
-        id: 'esu_laparoscopic',
-        number: 6,
-        category: 'التصوير الطبي والتنظير الداخلي',
-        title: 'برج الناظور الطبي المتكامل',
-        enTitle: 'HD Medical Video Endoscopy System',
-        icon: 'fa-tv',
-        pinOffset: new THREE.Vector3(1.55, 1.65, -0.35),
-        camPos: new THREE.Vector3(0.05, 1.55, 1.35),
-        camTarget: new THREE.Vector3(1.6, 1.15, -0.35),
-        functionDesc: 'نظام تنظير طبي متكامل لعرض التجاويف الداخلية بدقة عالية مع إمكانية التسجيل والمشاركة مع الفريق الجراحي.',
-        components: [
-          'شاشة طبية عالية الدقة مضادة للتوهج.',
-          'مصدر إضاءة LED بارد ومضخة نفخ (CO2 Insufflator).',
-          'معالج صورة وكاميرا منظار.',
-          'حامل ناظور وعربة طبية بعجلات موصلة.'
-        ],
-        specs: [
-          'دقة عرض 1080p / 4K.',
-          'المعايير: IEC 60601-2-18.'
-        ],
-        safety: 'تعليق الأنبوب عمودياً وإجراء التطهير عالي المستوى وفحص التسرب.'
-      },
-      {
-        id: 'mayo_iv_tables',
-        number: 7,
-        category: 'المناولة والتجهيزات المعقمة',
-        title: 'طاولة مايو للأدوات وحامل المحاليل',
-        enTitle: 'Mayo Instrument Stand & IV Pole',
-        icon: 'fa-kit-medical',
-        pinOffset: new THREE.Vector3(-0.95, 1.1, 0.95),
-        camPos: new THREE.Vector3(0.9, 1.55, 2.3),
-        camTarget: new THREE.Vector3(-0.9, 0.9, 0.9),
-        functionDesc: 'تنظيم الأدوات الجراحية المعقمة بالقرب من الجراح وتعليق المحاليل الوريدية ومضخات التسريب.',
-        components: [
-          'طاولة مايو قابلة لتعديل الارتفاع.',
-          'طاولة خلفية (Back Table) للأطقم المعقمة.',
-          'حامل محاليل بقاعدة مستقرة.'
-        ],
-        specs: [
-          'فولاذ مقاوم للصدأ 304/316.',
-          'عجلات موصلة للكهرباء الساكنة (ESD).'
-        ],
-        safety: 'إبقاؤها ضمن نطاق التدفق الصفائحي وتجنب تغطية فتحات التهوية.'
-      },
-      {
-        id: 'wall_control_ips',
-        number: 8,
-        category: 'أنظمة التحكم والسلامة الكهربائية',
-        title: 'لوحة التحكم الجدارية ونظام العزل IPS',
-        enTitle: 'OR Control Panel & Isolated Power System',
-        icon: 'fa-sliders',
-        pinOffset: new THREE.Vector3(2.85, 1.55, -1.2),
-        camPos: new THREE.Vector3(0.6, 1.65, -0.4),
-        camTarget: new THREE.Vector3(2.95, 1.5, -1.2),
-        functionDesc: 'مراقبة البيئة الجراحية والتحكم بالإضاءة والتهوية وحماية المريض من الصدمات الكهربائية الدقيقة.',
-        components: [
-          'لوحة تحكم غاطسة مقاومة للتعقيم.',
-          'مؤشرات الحرارة والرطوبة وفرق الضغط والمؤقتات.',
-          'شاشة عرض الصور الشعاعية (PACS).',
-          'نظام العزل الكهربائي (IPS) مع مراقب العزل (LIM).'
-        ],
-        specs: [
-          'المعايير: NFPA 99 و IEC 60364-7-710.'
-        ],
-        safety: 'تحديد مصدر التسرب فوراً عند انطلاق إنذار LIM مع الحفاظ على استمرارية التشغيل.'
-      },
-      {
-        id: 'floor_walls',
-        number: 9,
-        category: 'التشطيبات المعمارية ومكافحة العدوى',
-        title: 'الأرضية الموصلة والجدران المضادة للبكتيريا',
-        enTitle: 'Conductive Flooring & Antibacterial Walls',
-        icon: 'fa-border-all',
-        pinOffset: new THREE.Vector3(-1.8, 0.25, 1.8),
-        camPos: new THREE.Vector3(0.4, 1.35, 3.0),
-        camTarget: new THREE.Vector3(-1.5, 0.3, 1.5),
-        functionDesc: 'تفريغ الشحنات الكهروستاتيكية بأمان ومنع تراكم الغبار أو نمو البكتيريا في الزوايا والفواصل.',
-        components: [
-          'فينيل موصل ملحوم حرارياً بدون فواصل.',
-          'شرائط نحاسية للتأريض الأرضي.',
-          'نعلة مقعرة (Coved Skirting) لمنع تجمع الأوساخ.',
-          'جدران غير مسامية مقاومة للمطهرات.'
-        ],
-        specs: [
-          'المقاومة الكهربائية: 25 kΩ - 1 MΩ.',
-          'المعايير: FGI و EN 1081.'
-        ],
-        safety: 'ارتداء أحذية ESD موصلة وتجنب الشمع العازل على الأرضية.'
-      },
-      {
-        id: 'exhaust_hermetic_door',
-        number: 10,
-        category: 'العزل الهوائي والدخول المعقم',
-        title: 'فتحات سحب الهواء السفلية والباب المحكم',
-        enTitle: 'Low-Level Exhaust Grilles & Hermetic Door',
-        icon: 'fa-door-closed',
-        pinOffset: new THREE.Vector3(2.8, 0.65, 1.75),
-        camPos: new THREE.Vector3(0.5, 1.5, 2.8),
-        camTarget: new THREE.Vector3(2.8, 1.0, 1.7),
-        functionDesc: 'سحب الهواء من المستوى السفلي لتكملة التدفق الصفائحي والحفاظ على الضغط الموجب وإغلاق محكم للغرفة.',
-        components: [
-          'فتحات سحب هواء سفلية مع فلاتر أولية.',
-          'باب منزلق محكم الإغلاق بموانع تسرب محيطية.',
-          'حساس فتح بدون لمس ونافذة رؤية مزدوجة.'
-        ],
-        specs: [
-          'ارتفاع السحب السفلي >= 200 مم عن الأرضية.',
-          'المعايير: ASHRAE 170.'
-        ],
-        safety: 'عدم إعاقة فتحات السحب السفلية بالمعدات أو الصناديق.'
-      },
-      {
-        id: 'defibrillator_crash_cart',
-        number: 11,
-        category: 'الإنعاش القلبي والطوارئ',
-        title: 'جهاز الصدمة الكهربائية وعربة الطوارئ',
-        enTitle: 'Biphasic Defibrillator & Crash Cart',
-        icon: 'fa-bolt',
-        pinOffset: new THREE.Vector3(-1.35, 1.48, -2.25),
-        camPos: new THREE.Vector3(0.35, 1.65, -0.75),
-        camTarget: new THREE.Vector3(-1.35, 1.05, -2.25),
-        functionDesc: 'إزالة الرجفان البطيني وتقديم أدوية ومستلزمات الإنعاش القلبي الرئوي بسرعة في الحالات الحرجة.',
-        components: [
-          'جهاز صدمة ثنائي الطور (Biphasic) مع وضع AED وManual.',
-          'مقابض خارجية وداخلية للأطفال والكبار.',
-          'عربة طوارئ بأدراج مختومة وأسطوانة أوكسجين احتياطية.'
-        ],
-        specs: [
-          'الطاقة: حتى 200/360J.',
-          'المعايير: IEC 60601-2-4.'
-        ],
-        safety: 'الابتعاد عن المريض وتجفيف الصدر قبل التفريغ وإجراء الفحص اليومي.'
-      },
-      {
-        id: 'esu_diathermy_unit',
-        number: 12,
-        category: 'القطع والتخثير الجراحي بالطاقة',
-        title: 'جهاز الكي الكهربائي (ESU) ودواسة القدم',
-        enTitle: 'Electrosurgical Unit & Footswitch',
-        icon: 'fa-fire-flame-curved',
-        pinOffset: new THREE.Vector3(1.15, 1.15, 1.05),
-        camPos: new THREE.Vector3(2.35, 1.55, 2.25),
-        camTarget: new THREE.Vector3(1.15, 0.75, 1.05),
-        functionDesc: 'القطع والتخثير الجراحي الدقيق باستخدام تيار عالي التردد مع تقليل النزيف.',
-        components: [
-          'مولد ESU بأوضاع أحادية وثنائية القطب (Monopolar / Bipolar).',
-          'دواسة قدم مقاومة للماء (IPX8).',
-          'لوحة تأريض (Return Electrode) مع مراقبة التلامس (REM).'
-        ],
-        specs: [
-          'التردد: 300 kHz - 5 MHz.',
-          'المعايير: IEC 60601-2-2.'
-        ],
-        safety: 'تجنب المحاليل الكحولية القابلة للاشتعال وتثبيت لوحة العودة بالكامل على سطح عضلي.'
-      }
+      { id: 'operating_table', number: 1, category: 'التجهيزات الجراحية الأساسية', title: 'طاولة العمليات الجراحية', enTitle: 'Electro-Hydraulic Surgical Operating Table', pinOffset: V3(0, 1.15, 0), camPos: V3(2.3, 1.85, 2.2), camTarget: V3(0, 0.9, 0), functionDesc: 'نقطة الارتكاز المركزية لتثبيت المريض وتعديل الارتفاع والإمالة.', components: ['قاعدة فولاذية بمكابح', 'عمود هيدروليكي', 'تحكم يدوي IPX6', 'سطح منفذ للأشعة'], specs: ['الحمولة: 250 - 450 كغم', 'IEC 60601-2-46'], safety: 'تأكيد قفل المكابح والتأريض والتعقيم بعد كل عملية.' },
+      { id: 'surgical_lights', number: 2, category: 'أنظمة الإضاءة الطبية', title: 'مصابيح العمليات السقفية', enTitle: 'Dual-Arm Shadowless LED Surgical Lights', pinOffset: V3(0.45, 2.35, 0.2), camPos: V3(2.5, 2.4, 2.3), camTarget: V3(0.2, 2.1, 0), functionDesc: 'إضاءة عالية الشدة عديمة الظل داخل التجويف الجراحي.', components: ['ذراعان مفصليان 360°', 'مصفوفات LED', 'مقبض قابل للتعقيم'], specs: ['100,000 - 160,000 لوكس', 'CRI > 95'], safety: 'عدم إعاقة التدفق الصفائحي مع بطارية UPS.' },
+      { id: 'laminar_hepa', number: 3, category: 'التكييف والتحكم بالعدوى', title: 'التدفق الصفائحي وفلاتر HEPA', enTitle: 'Laminar Airflow Ceiling Canopy', pinOffset: V3(0, 3.15, 0), camPos: V3(3.1, 2.8, 3.1), camTarget: V3(0, 2.6, 0), functionDesc: 'ستارة هوائية معقمة بضغط موجب لمنع العدوى.', components: ['فلاتر HEPA H14', 'ناشرات منخفضة الاضطراب', 'حساسات فرق الضغط'], specs: ['20-25+ ACH', 'ASHRAE 170'], safety: 'فحص سلامة الفلاتر دورياً.' },
+      { id: 'anesthesia_workstation', number: 4, category: 'التخدير والمراقبة', title: 'محطة التخدير والمراقبة', enTitle: 'Anesthesia Workstation', pinOffset: V3(0, 1.55, -1.65), camPos: V3(1.65, 1.75, -0.35), camTarget: V3(-0.1, 1.25, -1.65), functionDesc: 'إدارة التخدير والتنفس ومراقبة العلامات الحيوية.', components: ['مبخرات مزدوجة', 'منفسة آلية', 'شاشة مراقبة', 'نظام AGSS'], specs: ['IEC 60601-2-13'], safety: 'اختبار التسرب قبل كل مريض.' },
+      { id: 'ceiling_pendants', number: 5, category: 'الغازات والطاقة', title: 'الأذرع السقفية المعلقة', enTitle: 'Ceiling Supply Units', pinOffset: V3(-1.35, 1.9, -1.0), camPos: V3(0.8, 2.0, 1.1), camTarget: V3(-1.2, 1.65, -0.9), functionDesc: 'توصيل الغازات والكهرباء المعزولة من السقف.', components: ['مخارج O2/Vacuum/Air', 'مقابس IPS'], specs: ['ISO 11197', 'NFPA 99'], safety: 'عدم تجاوز الحمولة المسموحة.' },
+      { id: 'esu_laparoscopic', number: 6, category: 'التصوير الطبي', title: 'برج الناظور الطبي', enTitle: 'HD Video Endoscopy System', pinOffset: V3(1.55, 1.65, -0.35), camPos: V3(0.05, 1.55, 1.35), camTarget: V3(1.6, 1.15, -0.35), functionDesc: 'عرض التجاويف الداخلية بدقة عالية.', components: ['شاشة طبية', 'مصدر LED', 'مضخة CO2'], specs: ['1080p / 4K', 'IEC 60601-2-18'], safety: 'تطهير عالي المستوى وفحص التسرب.' },
+      { id: 'mayo_iv_tables', number: 7, category: 'المناولة والتجهيزات', title: 'طاولة مايو وحامل المحاليل', enTitle: 'Mayo Stand & IV Pole', pinOffset: V3(-0.95, 1.1, 0.95), camPos: V3(0.9, 1.55, 2.3), camTarget: V3(-0.9, 0.9, 0.9), functionDesc: 'تنظيم الأدوات المعقمة وتعليق المحاليل.', components: ['صينية فولاذية', 'عجلات ESD'], specs: ['SS 304/316'], safety: 'عدم تغطية فتحات التهوية.' },
+      { id: 'wall_control_ips', number: 8, category: 'التحكم والسلامة', title: 'لوحة التحكم ونظام IPS', enTitle: 'OR Control Panel & IPS', pinOffset: V3(2.85, 1.55, -1.2), camPos: V3(0.6, 1.65, -0.4), camTarget: V3(2.95, 1.5, -1.2), functionDesc: 'مراقبة البيئة وحماية العزل الكهربائي.', components: ['مؤشرات الحرارة والضغط', 'مراقب العزل LIM'], specs: ['NFPA 99', 'IEC 60364-7-710'], safety: 'متابعة إنذار LIM فوراً.' },
+      { id: 'floor_walls', number: 9, category: 'التشطيبات المعمارية', title: 'الأرضية الموصلة والجدران', enTitle: 'Conductive Flooring', pinOffset: V3(-1.8, 0.25, 1.8), camPos: V3(0.4, 1.35, 3.0), camTarget: V3(-1.5, 0.3, 1.5), functionDesc: 'تفريغ الشحنات الساكنة ومنع تراكم البكتيريا.', components: ['فينيل موصل', 'نعلة مقعرة'], specs: ['25 kΩ - 1 MΩ', 'FGI'], safety: 'ارتداء أحذية ESD.' },
+      { id: 'exhaust_hermetic_door', number: 10, category: 'العزل الهوائي', title: 'السحب السفلي والباب المحكم', enTitle: 'Exhaust & Hermetic Door', pinOffset: V3(2.8, 0.65, 1.75), camPos: V3(0.5, 1.5, 2.8), camTarget: V3(2.8, 1.0, 1.7), functionDesc: 'سحب الهواء السفلي وإغلاق محكم للغرفة.', components: ['فتحات سحب سفلية', 'باب منزلق عازل'], specs: ['ASHRAE 170'], safety: 'عدم إعاقة فتحات السحب.' },
+      { id: 'defibrillator_crash_cart', number: 11, category: 'الطوارئ', title: 'الصدمة وعربة الطوارئ', enTitle: 'Defibrillator & Crash Cart', pinOffset: V3(-1.35, 1.48, -2.25), camPos: V3(0.35, 1.65, -0.75), camTarget: V3(-1.35, 1.05, -2.25), functionDesc: 'الإنعاش القلبي وعلاج الرجفان البطيني.', components: ['Biphasic AED/Manual', 'عربة أدراج مختومة'], specs: ['IEC 60601-2-4'], safety: 'فحص يومي وتجفيف الصدر قبل التفريغ.' },
+      { id: 'esu_diathermy_unit', number: 12, category: 'القطع والتخثير', title: 'جهاز الكي الكهربائي ESU', enTitle: 'Electrosurgical Unit', pinOffset: V3(1.15, 1.15, 1.05), camPos: V3(2.35, 1.55, 2.25), camTarget: V3(1.15, 0.75, 1.05), functionDesc: 'القطع والتخثير بتيار عالي التردد.', components: ['Monopolar / Bipolar', 'دواسة IPX8', 'لوحة تأريض REM'], specs: ['IEC 60601-2-2'], safety: 'تجنب الكحول القابل للاشتعال.' }
     ];
 
     const CAMERA_PRESETS = {
-      overview: { pos: new THREE.Vector3(4.3, 2.7, 4.3), target: new THREE.Vector3(0, 1.1, 0) },
-      surgical: { pos: new THREE.Vector3(2.2, 1.85, 2.2), target: new THREE.Vector3(0, 0.95, 0) },
-      anesthesia: { pos: new THREE.Vector3(1.85, 1.85, -0.1), target: new THREE.Vector3(-0.35, 1.4, -1.45) },
-      hvac: { pos: new THREE.Vector3(3.1, 2.95, 3.1), target: new THREE.Vector3(0, 2.55, 0) },
-      walls: { pos: new THREE.Vector3(0.4, 1.6, 2.9), target: new THREE.Vector3(2.4, 1.35, -0.3) }
+      overview: { pos: V3(4.3, 2.7, 4.3), target: V3(0, 1.1, 0) },
+      surgical: { pos: V3(2.2, 1.85, 2.2), target: V3(0, 0.95, 0) },
+      anesthesia: { pos: V3(1.85, 1.85, -0.1), target: V3(-0.35, 1.4, -1.45) },
+      hvac: { pos: V3(3.1, 2.95, 3.1), target: V3(0, 2.55, 0) },
+      walls: { pos: V3(0.4, 1.6, 2.9), target: V3(2.4, 1.35, -0.3) }
     };
 
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1320);
-    scene.fog = new THREE.FogExp2(0x0b1320, 0.022);
-
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.copy(CAMERA_PRESETS.overview.pos);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    container.appendChild(renderer.domElement);
-
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxDistance = 9.5;
-    controls.minDistance = 1.1;
-    controls.maxPolarAngle = Math.PI / 2 - 0.03;
-    controls.target.copy(CAMERA_PRESETS.overview.target);
-
-    // Lighting
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
-    scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x334155, 0.6));
-    const mainSpot = new THREE.SpotLight(0xffffff, 1.5, 18, Math.PI / 3.2, 0.55, 1);
-    mainSpot.position.set(0, 3.25, 0);
-    mainSpot.castShadow = true;
-    mainSpot.shadow.mapSize.set(1024, 1024);
-    scene.add(mainSpot);
-
-    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.55);
-    fillLight.position.set(4, 3.5, 3);
-    scene.add(fillLight);
-
-    // Materials
-    const roomWidth = 6.2, roomDepth = 6.2, roomHeight = 3.35;
-    const matFloor = new THREE.MeshStandardMaterial({ color: 0x1d4e5f, roughness: 0.35, metalness: 0.08 });
-    const matWall = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.55, metalness: 0.05 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.82 });
-    const matDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.3 });
-    const matWhiteMed = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.1 });
-
-    // Room Shell (Cutaway for 3D inspection)
-    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(roomWidth, 0.1, roomDepth), matFloor);
-    floorMesh.position.y = -0.05;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
-
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(roomWidth, roomHeight, 0.14), matWall);
-    backWall.position.set(0, roomHeight / 2, -roomDepth / 2);
-    backWall.receiveShadow = true;
-    scene.add(backWall);
-
-    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, roomHeight, roomDepth), matWall);
-    rightWall.position.set(roomWidth / 2, roomHeight / 2, 0);
-    rightWall.receiveShadow = true;
-    scene.add(rightWall);
-
-    // Ceiling & HEPA Canopy
-    const ceilingFrame = new THREE.Mesh(new THREE.BoxGeometry(roomWidth, 0.12, roomDepth), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
-    ceilingFrame.position.y = roomHeight + 0.06;
-    scene.add(ceilingFrame);
-
-    const lafCanopy = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 0.16, 2.8),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x38bdf8, emissiveIntensity: 0.18, roughness: 0.3 })
-    );
-    lafCanopy.position.set(0, roomHeight - 0.08, 0);
-    scene.add(lafCanopy);
-
-    // Airflow Particles (HEPA Laminar Flow)
-    const airflowGroup = new THREE.Group();
-    const airflowCount = 72;
-    const airflowParticles = [];
-    const particleGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.28, 6);
-    const particleMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55 });
-    for (let i = 0; i < airflowCount; i++) {
-      const p = new THREE.Mesh(particleGeo, particleMat);
-      p.position.set(
-        (Math.random() - 0.5) * 2.3,
-        0.5 + Math.random() * 2.5,
-        (Math.random() - 0.5) * 2.5
-      );
-      p.userData.speed = 0.018 + Math.random() * 0.014;
-      airflowGroup.add(p);
-      airflowParticles.push(p);
-    }
-    scene.add(airflowGroup);
-
-    // Zones Overlay (Restricted vs Semi-Restricted)
-    const zonesGroup = new THREE.Group();
-    zonesGroup.visible = false;
-    const restrictedZone = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.1, 3.3),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
-    );
-    restrictedZone.rotation.x = -Math.PI / 2;
-    restrictedZone.position.set(0, 0.015, 0);
-    zonesGroup.add(restrictedZone);
-
-    const semiRestrictedZone = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.8, 5.8),
-      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.12, side: THREE.DoubleSide })
-    );
-    semiRestrictedZone.rotation.x = -Math.PI / 2;
-    semiRestrictedZone.position.set(0, 0.01, 0);
-    zonesGroup.add(semiRestrictedZone);
-    scene.add(zonesGroup);
-
-    // Services Overlay (Medical Gas Lines & Clearances)
-    const servicesGroup = new THREE.Group();
-    servicesGroup.visible = false;
-    const o2Curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.2, 3.1, -0.9),
-      new THREE.Vector3(-0.8, 2.8, -1.3),
-      new THREE.Vector3(0, 2.2, -1.65)
-    ]);
-    servicesGroup.add(new THREE.Mesh(new THREE.TubeGeometry(o2Curve, 20, 0.025, 8, false), new THREE.MeshBasicMaterial({ color: 0x34d399 })));
-
-    const vacCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.2, 3.1, -0.9),
-      new THREE.Vector3(0.5, 2.9, -0.5),
-      new THREE.Vector3(1.5, 2.0, -0.35)
-    ]);
-    servicesGroup.add(new THREE.Mesh(new THREE.TubeGeometry(vacCurve, 20, 0.025, 8, false), new THREE.MeshBasicMaterial({ color: 0xfbbf24 })));
-
-    const clearanceBox = new THREE.Mesh(
-      new THREE.BoxGeometry(1.65, 0.03, 2.55),
-      new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.25 })
-    );
-    clearanceBox.position.set(0, 0.025, 0);
-    servicesGroup.add(clearanceBox);
-    scene.add(servicesGroup);
-
-    // 1. Operating Table + Articulated Parts + Patient
-    const tableGroup = new THREE.Group();
-    tableGroup.name = 'operating_table';
-    const tableBase = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.9), matSteel);
-    tableBase.position.y = 0.07;
-    tableBase.castShadow = true;
-    tableGroup.add(tableBase);
-
-    const tableColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.72, 16), matSteel);
-    tableColumn.position.y = 0.48;
-    tableColumn.castShadow = true;
-    tableGroup.add(tableColumn);
-
-    const tablePivot = new THREE.Group();
-    tablePivot.position.y = 0.86;
-    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 1.85), matDark);
-    tableTop.castShadow = true;
-    tablePivot.add(tableTop);
-
-    const backrestPivot = new THREE.Group();
-    backrestPivot.position.set(0, 0.05, -0.45);
-    const backrestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.07, 0.65), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 }));
-    backrestMesh.position.set(0, 0.02, -0.32);
-    backrestPivot.add(backrestMesh);
-    tablePivot.add(backrestPivot);
-
-    // Patient Group
-    const patientGroup = new THREE.Group();
-    const bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 1.05, 8, 16), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.6 }));
-    bodyMesh.rotation.x = Math.PI / 2;
-    bodyMesh.position.set(0, 0.19, 0.02);
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.7 }));
-    headMesh.position.set(0, 0.22, -0.72);
-    patientGroup.add(bodyMesh, headMesh);
-    tablePivot.add(patientGroup);
-
-    tableGroup.add(tablePivot);
-    scene.add(tableGroup);
-
-    // 2. Surgical Lights
-    const lightsGroup = new THREE.Group();
-    const createLightHead = (x, z, r) => {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 12), matSteel);
-      arm.position.set(x, roomHeight - 0.48, z);
-      const head = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, 0.12, 24), matWhiteMed);
-      head.position.set(x, roomHeight - 0.96, z);
-      const lens = new THREE.Mesh(new THREE.CircleGeometry(r * 0.78, 24), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
-      lens.rotation.x = Math.PI / 2;
-      lens.position.set(x, roomHeight - 1.025, z);
-      lightsGroup.add(arm, head, lens);
-    };
-    createLightHead(0.55, 0.35, 0.34);
-    createLightHead(-0.65, 0.55, 0.28);
-    scene.add(lightsGroup);
-
-    // 4. Anesthesia Workstation + Dynamic Screen Canvas
-    const anesGroup = new THREE.Group();
-    const anesBody = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.25, 0.65), matWhiteMed);
-    anesBody.position.set(0, 0.625, -1.65);
-    anesBody.castShadow = true;
-    const screenCanvas = document.createElement('canvas');
-    screenCanvas.width = 512;
-    screenCanvas.height = 256;
-    const screenCtx = screenCanvas.getContext('2d');
-    const screenTex = new THREE.CanvasTexture(screenCanvas);
-
-    function drawScreenMode(mode) {
-      screenCtx.fillStyle = '#090d16';
-      screenCtx.fillRect(0, 0, 512, 256);
-      if (mode === 'vitals') {
-        screenCtx.strokeStyle = '#22c55e';
-        screenCtx.lineWidth = 4;
-        screenCtx.beginPath();
-        for (let x = 0; x < 512; x += 16) {
-          const y = 90 + Math.sin(x * 0.08) * 32 + (x % 64 === 0 ? -45 : 0);
-          if (x === 0) screenCtx.moveTo(x, y); else screenCtx.lineTo(x, y);
-        }
-        screenCtx.stroke();
-        screenCtx.fillStyle = '#e2e8f0';
-        screenCtx.font = 'bold 34px Tajawal, sans-serif';
-        screenCtx.fillText('HR 72   SpO2 99%   BP 120/78', 28, 215);
-      } else if (mode === 'endo') {
-        const grad = screenCtx.createRadialGradient(256, 128, 20, 256, 128, 170);
-        grad.addColorStop(0, '#fda4af');
-        grad.addColorStop(0.65, '#be123c');
-        grad.addColorStop(1, '#1f070c');
-        screenCtx.fillStyle = grad;
-        screenCtx.fillRect(0, 0, 512, 256);
-        screenCtx.fillStyle = '#ffffff';
-        screenCtx.font = 'bold 30px Tajawal, sans-serif';
-        screenCtx.fillText('HD LAPAROSCOPY 4K - LIVE', 36, 48);
-      } else {
-        screenCtx.fillStyle = '#0f172a';
-        screenCtx.fillRect(0, 0, 512, 256);
-        screenCtx.strokeStyle = '#94a3b8';
-        screenCtx.lineWidth = 3;
-        screenCtx.strokeRect(40, 24, 432, 208);
-        screenCtx.fillStyle = '#38bdf8';
-        screenCtx.font = 'bold 30px Tajawal, sans-serif';
-        screenCtx.fillText('PACS CT / X-RAY VIEW', 95, 138);
-      }
-      screenTex.needsUpdate = true;
-    }
-    drawScreenMode('vitals');
-
-    const monitorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.68, 0.36),
-      new THREE.MeshBasicMaterial({ map: screenTex })
-    );
-    monitorMesh.position.set(0, 1.52, -1.31);
-    anesGroup.add(anesBody, monitorMesh);
-    scene.add(anesGroup);
-
-    // 5. Ceiling Pendants
-    const pendantGroup = new THREE.Group();
-    const pCol = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.1, 14), matSteel);
-    pCol.position.set(-1.25, roomHeight - 0.55, -0.95);
-    const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.65, 0.28), matWhiteMed);
-    pHead.position.set(-1.25, roomHeight - 1.35, -0.95);
-    pendantGroup.add(pCol, pHead);
-    scene.add(pendantGroup);
-
-    // 6. Endoscopy Tower
-    const endoGroup = new THREE.Group();
-    const endoCart = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.45, 0.58), matWhiteMed);
-    endoCart.position.set(1.65, 0.725, -0.35);
-    const endoScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.34), new THREE.MeshBasicMaterial({ map: screenTex }));
-    endoScreen.rotation.y = -Math.PI / 2;
-    endoScreen.position.set(1.33, 1.58, -0.35);
-    endoGroup.add(endoCart, endoScreen);
-    scene.add(endoGroup);
-
-    // 7. Mayo & IV Tables
-    const mayoGroup = new THREE.Group();
-    const mayoTray = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.42), matSteel);
-    mayoTray.position.set(-0.95, 0.96, 0.95);
-    const mayoLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 10), matSteel);
-    mayoLeg.position.set(-0.95, 0.48, 0.95);
-    const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.85, 10), matSteel);
-    ivPole.position.set(-1.35, 0.925, 1.15);
-    mayoGroup.add(mayoTray, mayoLeg, ivPole);
-    scene.add(mayoGroup);
-
-    // 8. Wall Control Panel & IPS
-    const wallPanelGroup = new THREE.Group();
-    const panelBox = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 1.35), matDark);
-    panelBox.position.set(roomWidth / 2 - 0.08, 1.55, -1.2);
-    const limLed = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-    limLed.position.set(roomWidth / 2 - 0.13, 1.92, -1.45);
-    wallPanelGroup.add(panelBox, limLed);
-    scene.add(wallPanelGroup);
-
-    // 10. Exhaust Grilles & Hermetic Door
-    const doorGroup = new THREE.Group();
-    const hermeticDoor = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.15, 1.15), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
-    hermeticDoor.position.set(roomWidth / 2 - 0.05, 1.075, 1.75);
-    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.72), matSteel);
-    grille.position.set(roomWidth / 2 - 0.08, 0.24, 0.45);
-    doorGroup.add(hermeticDoor, grille);
-    scene.add(doorGroup);
-
-    // 11. Defibrillator & Crash Cart
-    const crashGroup = new THREE.Group();
-    const cart = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.96, 0.52), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
-    cart.position.set(-1.35, 0.48, -2.25);
-    const defib = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.28), matWhiteMed);
-    defib.position.set(-1.35, 1.1, -2.25);
-    crashGroup.add(cart, defib);
-    scene.add(crashGroup);
-
-    // 12. ESU Diathermy Unit
-    const esuGroup = new THREE.Group();
-    const esuStand = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.85, 14), matSteel);
-    esuStand.position.set(1.15, 0.425, 1.05);
-    const esuBox = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.34), matWhiteMed);
-    esuBox.position.set(1.15, 0.94, 1.05);
-    esuGroup.add(esuStand, esuBox);
-    scene.add(esuGroup);
-
-    // Projected HTML Pins
+    const detailDrawer = document.getElementById('detail-drawer');
+    const indexDrawer = document.getElementById('index-drawer');
+    const tableRemotePanel = document.getElementById('table-remote-panel');
     const hotspotsLayer = document.getElementById('hotspots-layer');
+    const partsListEl = document.getElementById('parts-list');
+    const fbPartSelect = document.getElementById('fb-part');
+
     const pinElements = [];
     let selectedPartIndex = -1;
 
@@ -1276,23 +337,10 @@
       pin.onclick = () => selectComponent(idx, true);
       hotspotsLayer.appendChild(pin);
       pinElements.push({ el: pin, offset: part.pinOffset });
-    });
 
-    // Populate Index & Feedback Select
-    const partsListEl = document.getElementById('parts-list');
-    const fbPartSelect = document.getElementById('fb-part');
-
-    OR_COMPONENTS_DATA.forEach((part, idx) => {
       const card = document.createElement('div');
       card.className = 'glass-card p-3 rounded-xl cursor-pointer flex items-center gap-3';
-      card.dataset.index = idx;
-      card.innerHTML = `
-        <div class="w-8 h-8 rounded-lg bg-white text-purple-900 text-xs flex items-center justify-center shrink-0">${part.number}</div>
-        <div class="min-w-0">
-          <h4 class="text-xs text-white truncate">${part.title}</h4>
-          <p class="text-[10px] text-purple-200 truncate">${part.category}</p>
-        </div>
-      `;
+      card.innerHTML = `<div class="w-8 h-8 rounded-lg bg-white text-purple-900 text-xs flex items-center justify-center shrink-0">${part.number}</div><div class="min-w-0"><h4 class="text-xs text-white truncate">${part.title}</h4><p class="text-[10px] text-purple-200 truncate">${part.category}</p></div>`;
       card.onclick = () => selectComponent(idx, true);
       partsListEl.appendChild(card);
 
@@ -1302,26 +350,210 @@
       fbPartSelect.appendChild(opt);
     });
 
-    // Camera smooth transition
+    let scene, camera, renderer, controls, airflowGroup, zonesGroup, servicesGroup, patientGroup, tablePivot, backrestPivot, screenTex;
+    let airflowParticles = [];
     let camAnim = null;
-    function animateCameraTo(pos, target) {
-      camAnim = {
-        startPos: camera.position.clone(),
-        endPos: pos.clone(),
-        startTarget: controls.target.clone(),
-        endTarget: target.clone(),
-        t: 0
-      };
+    const roomHeight = 3.35;
+
+    function createPipe(points, color, radius = 0.022) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => V3(p[0], p[1], p[2])));
+      const geo = new THREE.TubeGeometry(curve, 36, radius, 10, false);
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.4 });
+      return new THREE.Mesh(geo, mat);
     }
 
-    const detailDrawer = document.getElementById('detail-drawer');
-    const indexDrawer = document.getElementById('index-drawer');
-    const tableRemotePanel = document.getElementById('table-remote-panel');
+    function drawScreenMode(mode) {
+      if (!screenTex) return;
+      const ctx = screenTex.image.getContext('2d');
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, 512, 256);
+      if (mode === 'vitals') {
+        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 4; ctx.beginPath();
+        for (let x = 0; x < 512; x += 16) {
+          const y = 90 + Math.sin(x * 0.08) * 32 + (x % 64 === 0 ? -45 : 0);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 34px Tajawal, sans-serif';
+        ctx.fillText('HR 72   SpO2 99%   BP 120/78', 28, 215);
+      } else if (mode === 'endo') {
+        const g = ctx.createRadialGradient(256, 128, 20, 256, 128, 170);
+        g.addColorStop(0, '#fda4af'); g.addColorStop(0.65, '#be123c'); g.addColorStop(1, '#1f070c');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px Tajawal, sans-serif';
+        ctx.fillText('HD LAPAROSCOPY 4K - LIVE', 36, 48);
+      } else {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 256);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.strokeRect(40, 24, 432, 208);
+        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 30px Tajawal, sans-serif';
+        ctx.fillText('PACS CT / X-RAY VIEW', 95, 138);
+      }
+      screenTex.needsUpdate = true;
+    }
+
+    function initThree() {
+      if (!hasThree || typeof THREE.OrbitControls === 'undefined') return;
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1320);
+      scene.fog = new THREE.FogExp2(0x0b1320, 0.022);
+
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.copy(CAMERA_PRESETS.overview.pos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.target.copy(CAMERA_PRESETS.overview.target);
+
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+      const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+      dir.position.set(4, 6, 4);
+      scene.add(dir);
+
+      const roomWidth = 6.2, roomDepth = 6.2;
+      const matFloor = new THREE.MeshStandardMaterial({ color: 0x1d4e5f, roughness: 0.35 });
+      const matWall = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.55 });
+      const matSteel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.82 });
+      const matDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+      const matWhiteMed = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+      const matAccent = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
+
+      // 9. الأرضية والجدران
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(roomWidth, 0.1, roomDepth), matFloor);
+      floor.position.y = -0.05; scene.add(floor);
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(roomWidth, roomHeight, 0.14), matWall);
+      backWall.position.set(0, roomHeight / 2, -roomDepth / 2); scene.add(backWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, roomHeight, roomDepth), matWall);
+      rightWall.position.set(roomWidth / 2, roomHeight / 2, 0); scene.add(rightWall);
+
+      // 10. السحب السفلي والباب المحكم
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.25, 1.45), matSteel);
+      doorFrame.position.set(roomWidth / 2 - 0.04, 1.125, 1.75);
+      const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.15, 1.32), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5, roughness: 0.3 }));
+      doorLeaf.position.set(roomWidth / 2 - 0.02, 1.08, 1.75);
+      const exhaustGrille = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 1.1), matDark);
+      exhaustGrille.position.set(roomWidth / 2 - 0.03, 0.32, -0.8);
+      scene.add(doorFrame, doorLeaf, exhaustGrille);
+
+      // 8. لوحة التحكم ونظام IPS
+      const ctrlPanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 1.05), matDark);
+      ctrlPanel.position.set(roomWidth / 2 - 0.04, 1.55, -1.2);
+      const ctrlScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.42), new THREE.MeshBasicMaterial({ color: 0x0ea5e9 }));
+      ctrlScreen.rotation.y = -Math.PI / 2;
+      ctrlScreen.position.set(roomWidth / 2 - 0.09, 1.62, -1.2);
+      scene.add(ctrlPanel, ctrlScreen);
+
+      // 3. التدفق الصفائحي وفلاتر HEPA
+      const laf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 2.8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x38bdf8, emissiveIntensity: 0.22 }));
+      laf.position.set(0, roomHeight - 0.08, 0); scene.add(laf);
+
+      airflowGroup = new THREE.Group();
+      const pGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.28, 6);
+      const pMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55 });
+      for (let i = 0; i < 64; i++) {
+        const p = new THREE.Mesh(pGeo, pMat);
+        p.position.set((Math.random() - 0.5) * 2.3, 0.5 + Math.random() * 2.5, (Math.random() - 0.5) * 2.5);
+        p.userData.speed = 0.018 + Math.random() * 0.012;
+        airflowGroup.add(p); airflowParticles.push(p);
+      }
+      scene.add(airflowGroup);
+
+      // مناطق التعقيم
+      zonesGroup = new THREE.Group(); zonesGroup.visible = false;
+      const rZone = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 3.3), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, side: THREE.DoubleSide }));
+      rZone.rotation.x = -Math.PI / 2; rZone.position.y = 0.015;
+      const sZone = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.1, side: THREE.DoubleSide }));
+      sZone.rotation.x = -Math.PI / 2; sZone.position.y = 0.01;
+      zonesGroup.add(rZone, sZone);
+      scene.add(zonesGroup);
+
+      // خطوط الغازات والخلوص
+      servicesGroup = new THREE.Group(); servicesGroup.visible = false;
+      const cBox = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.03, 2.55), new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.24 }));
+      cBox.position.y = 0.025;
+      const o2Pipe = createPipe([[-1.35, 2.65, -1.0], [-1.35, 3.18, -1.0], [0, 3.18, -1.65], [0, 1.4, -1.65]], 0x10b981, 0.024);
+      const vacPipe = createPipe([[-1.25, 2.65, -1.0], [-1.25, 3.12, -1.0], [0.1, 3.12, -1.65], [0.1, 1.35, -1.65]], 0xf59e0b, 0.022);
+      servicesGroup.add(cBox, o2Pipe, vacPipe);
+      scene.add(servicesGroup);
+
+      // 1. طاولة العمليات والمريض
+      const tableGroup = new THREE.Group();
+      tableGroup.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.9), matSteel), { position: V3(0, 0.07, 0) }));
+      tableGroup.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.72, 16), matSteel), { position: V3(0, 0.48, 0) }));
+      tablePivot = new THREE.Group(); tablePivot.position.y = 0.86;
+      tablePivot.add(new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 1.85), matDark));
+      backrestPivot = new THREE.Group(); backrestPivot.position.set(0, 0.05, -0.45);
+      backrestPivot.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.07, 0.65), matDark), { position: V3(0, 0.02, -0.32) }));
+      tablePivot.add(backrestPivot);
+
+      patientGroup = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 1.05, 8, 16), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+      body.rotation.x = Math.PI / 2; body.position.set(0, 0.19, 0.02);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf1c27d }));
+      head.position.set(0, 0.22, -0.72);
+      patientGroup.add(body, head);
+      tablePivot.add(patientGroup);
+      tableGroup.add(tablePivot);
+      scene.add(tableGroup);
+
+      // 2. مصابيح العمليات السقفية
+      const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.92, 12), matSteel); arm1.position.set(0.55, roomHeight - 0.46, 0.35);
+      const h1 = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.12, 24), matWhiteMed); h1.position.set(0.55, roomHeight - 0.96, 0.35);
+      const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.92, 12), matSteel); arm2.position.set(-0.65, roomHeight - 0.46, 0.55);
+      const h2 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.12, 24), matWhiteMed); h2.position.set(-0.65, roomHeight - 0.96, 0.55);
+      scene.add(arm1, h1, arm2, h2);
+
+      // 4. محطة التخدير والمراقبة
+      const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 256;
+      screenTex = new THREE.CanvasTexture(canvas);
+      drawScreenMode('vitals');
+      const anes = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.25, 0.65), matWhiteMed); anes.position.set(0, 0.625, -1.65);
+      const mon = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.36), new THREE.MeshBasicMaterial({ map: screenTex })); mon.position.set(0, 1.52, -1.31);
+      scene.add(anes, mon);
+
+      // 5. الأذرع السقفية المعلقة
+      const pendantStem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.75, 14), matSteel); pendantStem.position.set(-1.35, roomHeight - 0.375, -1.0);
+      const pendantHead = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.45), matAccent); pendantHead.position.set(-1.35, 1.85, -1.0);
+      scene.add(pendantStem, pendantHead);
+
+      // 6. برج الناظور الطبي
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.45, 0.55), matWhiteMed); tower.position.set(1.55, 0.725, -0.35);
+      const towerMon = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.06), matDark); towerMon.position.set(1.55, 1.58, -0.06);
+      scene.add(tower, towerMon);
+
+      // 7. طاولة مايو وحامل المحاليل
+      const mayoTop = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.04, 0.45), matSteel); mayoTop.position.set(-0.95, 0.98, 0.95);
+      const mayoLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.96, 10), matSteel); mayoLeg.position.set(-0.95, 0.48, 0.95);
+      const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.85, 10), matSteel); ivPole.position.set(-1.45, 0.925, 1.25);
+      scene.add(mayoTop, mayoLeg, ivPole);
+
+      // 11. الصدمة وعربة الطوارئ
+      const cart = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.98, 0.52), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })); cart.position.set(-1.35, 0.49, -2.25);
+      const defib = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.28), matWhiteMed); defib.position.set(-1.35, 1.1, -2.25);
+      scene.add(cart, defib);
+
+      // 12. جهاز الكي الكهربائي ESU
+      const esuCart = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.78, 0.52), matSteel); esuCart.position.set(1.15, 0.39, 1.05);
+      const esuUnit = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.36), matAccent); esuUnit.position.set(1.15, 0.88, 1.05);
+      scene.add(esuCart, esuUnit);
+    }
+
+    function animateCameraTo(pos, target) {
+      if (!camera || !controls) return;
+      camAnim = { startPos: camera.position.clone(), endPos: pos.clone(), startTarget: controls.target.clone(), endTarget: target.clone(), t: 0 };
+    }
 
     function selectComponent(index, moveCamera = true) {
       selectedPartIndex = index;
       const part = OR_COMPONENTS_DATA[index];
-
       document.getElementById('detail-number').textContent = part.number;
       document.getElementById('detail-category').textContent = part.category;
       document.getElementById('detail-title').textContent = part.title;
@@ -1331,35 +563,17 @@
       document.getElementById('detail-specs').innerHTML = part.specs.map(s => `<div>• ${s}</div>`).join('');
       document.getElementById('detail-safety').textContent = part.safety;
       document.getElementById('tour-indicator').textContent = `${part.number} / ${OR_COMPONENTS_DATA.length}`;
-
       tableRemotePanel.classList.toggle('hidden', part.id !== 'operating_table');
       detailDrawer.classList.remove('closed');
-
       document.querySelectorAll('#parts-list .glass-card').forEach((el, i) => el.classList.toggle('active', i === index));
       pinElements.forEach((p, i) => p.el.classList.toggle('selected', i === index));
-
       if (moveCamera) animateCameraTo(part.camPos, part.camTarget);
     }
 
-    function exitToOverview() {
-      selectedPartIndex = -1;
-      detailDrawer.classList.add('closed');
-      document.querySelectorAll('#parts-list .glass-card').forEach(el => el.classList.remove('active'));
-      pinElements.forEach(p => p.el.classList.remove('selected'));
-      document.getElementById('tour-indicator').textContent = 'جولة تفاعلية';
-      animateCameraTo(CAMERA_PRESETS.overview.pos, CAMERA_PRESETS.overview.target);
-    }
-
-    // Table Controls
     let tableHeightOffset = 0, trendAngle = 0, tiltAngle = 0, backAngle = 0;
-    function applyTableTransforms() {
-      tablePivot.position.y = 0.86 + tableHeightOffset;
-      tablePivot.rotation.x = trendAngle;
-      tablePivot.rotation.z = tiltAngle;
-      backrestPivot.rotation.x = backAngle;
-    }
     document.querySelectorAll('.table-ctrl-btn').forEach(btn => {
       btn.onclick = () => {
+        if (!tablePivot) return;
         const cmd = btn.dataset.tableCmd;
         if (cmd === 'heightUp') tableHeightOffset = Math.min(0.28, tableHeightOffset + 0.05);
         if (cmd === 'heightDown') tableHeightOffset = Math.max(-0.18, tableHeightOffset - 0.05);
@@ -1369,178 +583,90 @@
         if (cmd === 'tiltRight') tiltAngle = Math.max(-0.28, tiltAngle - 0.06);
         if (cmd === 'backUp') backAngle = Math.max(-0.85, backAngle - 0.14);
         if (cmd === 'backDown') backAngle = Math.min(0.15, backAngle + 0.14);
-        applyTableTransforms();
+        tablePivot.position.y = 0.86 + tableHeightOffset;
+        tablePivot.rotation.x = trendAngle;
+        tablePivot.rotation.z = tiltAngle;
+        backrestPivot.rotation.x = backAngle;
       };
     });
     document.getElementById('btn-table-reset').onclick = () => {
       tableHeightOffset = trendAngle = tiltAngle = backAngle = 0;
-      applyTableTransforms();
+      if (tablePivot) { tablePivot.position.y = 0.86; tablePivot.rotation.set(0, 0, 0); backrestPivot.rotation.set(0, 0, 0); }
     };
 
-    // Screen mode switcher
     document.querySelectorAll('.screen-mode-btn').forEach(btn => {
-      btn.onclick = () => {
-        const mode = btn.dataset.screenMode;
-        drawScreenMode(mode);
-        document.querySelectorAll('.screen-mode-btn').forEach(b => {
-          const active = b.dataset.screenMode === mode;
-          b.className = active
-            ? 'screen-mode-btn py-1.5 px-2 rounded-lg bg-purple-800 text-white transition'
-            : 'screen-mode-btn py-1.5 px-2 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 transition';
-        });
-      };
+      btn.onclick = () => drawScreenMode(btn.dataset.screenMode);
     });
 
-    // Camera Presets
     document.querySelectorAll('.cam-preset-btn').forEach(btn => {
       btn.onclick = () => {
-        const key = btn.dataset.preset;
-        const preset = CAMERA_PRESETS[key];
-        if (!preset) return;
-        document.querySelectorAll('.cam-preset-btn').forEach(b => {
-          b.classList.remove('active', 'bg-white', 'text-purple-900');
-          b.classList.add('bg-purple-950/80', 'text-white');
-        });
-        btn.classList.add('active', 'bg-white', 'text-purple-900');
-        btn.classList.remove('bg-purple-950/80', 'text-white');
-        animateCameraTo(preset.pos, preset.target);
+        const p = CAMERA_PRESETS[btn.dataset.preset];
+        if (p) animateCameraTo(p.pos, p.target);
       };
     });
 
-    // Toggles
     document.getElementById('btn-toggle-index').onclick = () => indexDrawer.classList.toggle('closed');
     document.getElementById('close-index-btn').onclick = () => indexDrawer.classList.add('closed');
     document.getElementById('close-detail-btn').onclick = () => detailDrawer.classList.add('closed');
-    document.getElementById('exit-component-btn').onclick = exitToOverview;
-
-    document.getElementById('btn-toggle-airflow').onclick = () => {
-      airflowGroup.visible = !airflowGroup.visible;
-      document.getElementById('airflow-btn-text').textContent = airflowGroup.visible ? 'إخفاء تدفق الهواء HEPA' : 'إظهار تدفق الهواء HEPA';
+    document.getElementById('exit-component-btn').onclick = () => {
+      selectedPartIndex = -1; detailDrawer.classList.add('closed');
+      animateCameraTo(CAMERA_PRESETS.overview.pos, CAMERA_PRESETS.overview.target);
     };
-
-    document.getElementById('btn-toggle-patient').onclick = () => {
-      patientGroup.visible = !patientGroup.visible;
-      document.getElementById('patient-btn-text').textContent = patientGroup.visible ? 'إخفاء المريض' : 'إظهار المريض';
-    };
-
+    document.getElementById('btn-toggle-airflow').onclick = () => { if (airflowGroup) airflowGroup.visible = !airflowGroup.visible; };
+    document.getElementById('btn-toggle-patient').onclick = () => { if (patientGroup) patientGroup.visible = !patientGroup.visible; };
     document.getElementById('btn-toggle-zones').onclick = () => {
+      if (!zonesGroup) return;
       zonesGroup.visible = !zonesGroup.visible;
       document.getElementById('zones-legend').classList.toggle('hidden', !zonesGroup.visible);
     };
-
     document.getElementById('btn-toggle-services').onclick = () => {
+      if (!servicesGroup) return;
       servicesGroup.visible = !servicesGroup.visible;
       document.getElementById('services-legend').classList.toggle('hidden', !servicesGroup.visible);
     };
-
     document.getElementById('btn-toggle-pins').onclick = () => {
-      const hidden = hotspotsLayer.style.display === 'none';
-      hotspotsLayer.style.display = hidden ? 'block' : 'none';
-      document.getElementById('pins-btn-text').textContent = hidden ? 'إخفاء المؤشرات' : 'إظهار المؤشرات';
+      hotspotsLayer.style.display = hotspotsLayer.style.display === 'none' ? 'block' : 'none';
     };
-
-    // Tour Nav
-    document.getElementById('btn-next-part').onclick = document.getElementById('drawer-next-btn').onclick = () => {
-      selectComponent((selectedPartIndex + 1) % OR_COMPONENTS_DATA.length, true);
-    };
-    document.getElementById('btn-prev-part').onclick = document.getElementById('drawer-prev-btn').onclick = () => {
-      selectComponent((selectedPartIndex - 1 + OR_COMPONENTS_DATA.length) % OR_COMPONENTS_DATA.length, true);
-    };
-
-    // Fullscreen
+    document.getElementById('btn-next-part').onclick = document.getElementById('drawer-next-btn').onclick = () => selectComponent((selectedPartIndex + 1) % OR_COMPONENTS_DATA.length, true);
+    document.getElementById('btn-prev-part').onclick = document.getElementById('drawer-prev-btn').onclick = () => selectComponent((selectedPartIndex - 1 + OR_COMPONENTS_DATA.length) % OR_COMPONENTS_DATA.length, true);
     document.getElementById('btn-fullscreen').onclick = () => {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
     };
 
-    // Feedback Modal
     const feedbackModal = document.getElementById('feedback-modal');
     const fbReviewer = document.getElementById('fb-reviewer');
     const fbNote = document.getElementById('fb-note');
     const fbPreview = document.getElementById('fb-preview');
-
     function updateFeedbackPreview() {
-      fbPreview.textContent =
-`مراجعة نموذج غرفة العمليات 3D:
-- المختص: ${fbReviewer.value.trim() || 'غير محدد'}
-- العنصر: ${fbPartSelect.value}
-- الملاحظة: ${fbNote.value.trim() || 'لا توجد ملاحظة بعد'}`;
+      fbPreview.textContent = `المختص: ${fbReviewer.value || 'غير محدد'}\nالعنصر: ${fbPartSelect.value}\nالملاحظة: ${fbNote.value || 'لا توجد ملاحظة'}`;
     }
     fbReviewer.oninput = fbPartSelect.onchange = fbNote.oninput = updateFeedbackPreview;
     updateFeedbackPreview();
-
     document.getElementById('btn-open-feedback').onclick = () => feedbackModal.classList.remove('hidden');
     document.getElementById('close-feedback-btn').onclick = () => feedbackModal.classList.add('hidden');
-    document.getElementById('btn-copy-feedback').onclick = () => {
-      navigator.clipboard?.writeText(fbPreview.textContent);
-      document.getElementById('copy-fb-text').textContent = 'تم النسخ!';
-      setTimeout(() => (document.getElementById('copy-fb-text').textContent = 'نسخ الملاحظة'), 1600);
-    };
+    document.getElementById('btn-copy-feedback').onclick = () => navigator.clipboard?.writeText(fbPreview.textContent);
 
-    // Isolated Device Photo Viewer
     const photoViewer = document.getElementById('device-photo-viewer');
     const photoViewerImg = document.getElementById('device-photo-img');
-    const photoViewerClose = document.getElementById('device-photo-close');
-
-    function openIsolatedDevicePhoto() {
-      const idx = selectedPartIndex >= 0 ? selectedPartIndex : 0;
-      const part = OR_COMPONENTS_DATA[idx];
-      const prevPos = camera.position.clone();
-      const prevTarget = controls.target.clone();
-      const prevClear = renderer.getClearColor(new THREE.Color());
-      const prevAlpha = renderer.getClearAlpha();
-
-      camera.position.copy(part.camPos);
-      controls.target.copy(part.camTarget);
-      controls.update();
-
-      renderer.setClearColor(0x000000, 1);
+    document.getElementById('drawer-focus-btn').onclick = () => {
+      if (!renderer || !scene || !camera) return;
       renderer.render(scene, camera);
-      let dataUrl = '';
-      try { dataUrl = renderer.domElement.toDataURL('image/png'); } catch (_) {}
-
-      renderer.setClearColor(prevClear, prevAlpha);
-      camera.position.copy(prevPos);
-      controls.target.copy(prevTarget);
-      controls.update();
-
-      if (!dataUrl) return;
-      photoViewerImg.src = dataUrl;
-      photoViewerImg.alt = part.title;
-      document.body.classList.add('photo-isolated-mode');
-      photoViewer.classList.add('active');
-      photoViewer.setAttribute('aria-hidden', 'false');
-    }
-
-    function closeIsolatedDevicePhoto() {
+      try {
+        photoViewerImg.src = renderer.domElement.toDataURL('image/png');
+        document.body.classList.add('photo-isolated-mode');
+        photoViewer.classList.add('active');
+      } catch (_) {}
+    };
+    document.getElementById('device-photo-close').onclick = () => {
       photoViewer.classList.remove('active');
-      photoViewer.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('photo-isolated-mode');
-      photoViewerImg.src = '';
-    }
+    };
 
-    document.getElementById('drawer-focus-btn').onclick = openIsolatedDevicePhoto;
-    photoViewerClose.onclick = closeIsolatedDevicePhoto;
-    photoViewer.onclick = e => { if (e.target === photoViewer) closeIsolatedDevicePhoto(); };
-
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && photoViewer.classList.contains('active')) closeIsolatedDevicePhoto();
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // Render Loop
-    const tempVec = new THREE.Vector3();
+    const tempVec = hasThree ? new THREE.Vector3() : null;
     function updatePins() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      if (!camera || !tempVec) return;
+      const w = window.innerWidth, h = window.innerHeight;
       pinElements.forEach(({ el, offset }) => {
         tempVec.copy(offset).project(camera);
         const visible = tempVec.z < 1;
@@ -1553,46 +679,40 @@
 
     function animate() {
       requestAnimationFrame(animate);
-
+      if (!renderer || !scene || !camera || !controls) return;
       if (camAnim) {
-        camAnim.t = Math.min(1, camAnim.t + 0.055);
+        camAnim.t = Math.min(1, camAnim.t + 0.06);
         const ease = 1 - Math.pow(1 - camAnim.t, 3);
         camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
         controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
         if (camAnim.t >= 1) camAnim = null;
       }
-
-      if (airflowGroup.visible) {
+      if (airflowGroup && airflowGroup.visible) {
         airflowParticles.forEach(p => {
           p.position.y -= p.userData.speed;
           if (p.position.y < 0.45) p.position.y = roomHeight - 0.25;
         });
       }
-
       controls.update();
       renderer.render(scene, camera);
       updatePins();
     }
 
-    let started = false;
-    function startApp() {
-      if (started) return;
-      started = true;
-      try {
-        animate();
-      } catch (err) {
-        console.error('3D Init Error:', err);
-      } finally {
-        hideLoader();
-      }
-    }
+    window.addEventListener('resize', () => {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
 
-    if (document.readyState === 'complete') {
-      startApp();
-    } else {
-      window.addEventListener('load', startApp, { once: true });
-      document.addEventListener('DOMContentLoaded', () => setTimeout(startApp, 1500), { once: true });
-      setTimeout(startApp, 4500);
+    try {
+      initThree();
+      animate();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      clearTimeout(loaderFailSafe);
+      hideLoader();
     }
   </script>
 </body>

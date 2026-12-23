@@ -653,6 +653,14 @@
   </div>
 
   <script>
+    function hideLoader() {
+      const loader = document.getElementById('loader');
+      if (!loader) return;
+      loader.style.opacity = '0';
+      loader.style.pointerEvents = 'none';
+      setTimeout(() => loader.remove(), 350);
+    }
+
     const OR_COMPONENTS_DATA = [
       {
         id: 'operating_table',
@@ -984,7 +992,6 @@
     const matSteel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.82 });
     const matDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.3 });
     const matWhiteMed = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.1 });
-    const matAccent = new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.4, metalness: 0.2 });
 
     // Room Shell (Cutaway for 3D inspection)
     const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(roomWidth, 0.1, roomDepth), matFloor);
@@ -1078,9 +1085,6 @@
     servicesGroup.add(clearanceBox);
     scene.add(servicesGroup);
 
-    // Interactive Groups
-    const interactiveGroups = {};
-
     // 1. Operating Table + Articulated Parts + Patient
     const tableGroup = new THREE.Group();
     tableGroup.name = 'operating_table';
@@ -1119,7 +1123,6 @@
 
     tableGroup.add(tablePivot);
     scene.add(tableGroup);
-    interactiveGroups['operating_table'] = tableGroup;
 
     // 2. Surgical Lights
     const lightsGroup = new THREE.Group();
@@ -1136,11 +1139,6 @@
     createLightHead(0.55, 0.35, 0.34);
     createLightHead(-0.65, 0.55, 0.28);
     scene.add(lightsGroup);
-    interactiveGroups['surgical_lights'] = lightsGroup;
-
-    // 3. Laminar HEPA
-    interactiveGroups['laminar_hepa'] = new THREE.Group();
-    interactiveGroups['laminar_hepa'].add(lafCanopy.clone());
 
     // 4. Anesthesia Workstation + Dynamic Screen Canvas
     const anesGroup = new THREE.Group();
@@ -1199,7 +1197,6 @@
     monitorMesh.position.set(0, 1.52, -1.31);
     anesGroup.add(anesBody, monitorMesh);
     scene.add(anesGroup);
-    interactiveGroups['anesthesia_workstation'] = anesGroup;
 
     // 5. Ceiling Pendants
     const pendantGroup = new THREE.Group();
@@ -1209,7 +1206,6 @@
     pHead.position.set(-1.25, roomHeight - 1.35, -0.95);
     pendantGroup.add(pCol, pHead);
     scene.add(pendantGroup);
-    interactiveGroups['ceiling_pendants'] = pendantGroup;
 
     // 6. Endoscopy Tower
     const endoGroup = new THREE.Group();
@@ -1220,7 +1216,6 @@
     endoScreen.position.set(1.33, 1.58, -0.35);
     endoGroup.add(endoCart, endoScreen);
     scene.add(endoGroup);
-    interactiveGroups['esu_laparoscopic'] = endoGroup;
 
     // 7. Mayo & IV Tables
     const mayoGroup = new THREE.Group();
@@ -1232,7 +1227,6 @@
     ivPole.position.set(-1.35, 0.925, 1.15);
     mayoGroup.add(mayoTray, mayoLeg, ivPole);
     scene.add(mayoGroup);
-    interactiveGroups['mayo_iv_tables'] = mayoGroup;
 
     // 8. Wall Control Panel & IPS
     const wallPanelGroup = new THREE.Group();
@@ -1242,10 +1236,6 @@
     limLed.position.set(roomWidth / 2 - 0.13, 1.92, -1.45);
     wallPanelGroup.add(panelBox, limLed);
     scene.add(wallPanelGroup);
-    interactiveGroups['wall_control_ips'] = wallPanelGroup;
-
-    // 9. Floor & Walls reference
-    interactiveGroups['floor_walls'] = new THREE.Group();
 
     // 10. Exhaust Grilles & Hermetic Door
     const doorGroup = new THREE.Group();
@@ -1255,7 +1245,6 @@
     grille.position.set(roomWidth / 2 - 0.08, 0.24, 0.45);
     doorGroup.add(hermeticDoor, grille);
     scene.add(doorGroup);
-    interactiveGroups['exhaust_hermetic_door'] = doorGroup;
 
     // 11. Defibrillator & Crash Cart
     const crashGroup = new THREE.Group();
@@ -1265,7 +1254,6 @@
     defib.position.set(-1.35, 1.1, -2.25);
     crashGroup.add(cart, defib);
     scene.add(crashGroup);
-    interactiveGroups['defibrillator_crash_cart'] = crashGroup;
 
     // 12. ESU Diathermy Unit
     const esuGroup = new THREE.Group();
@@ -1275,7 +1263,6 @@
     esuBox.position.set(1.15, 0.94, 1.05);
     esuGroup.add(esuStand, esuBox);
     scene.add(esuGroup);
-    interactiveGroups['esu_diathermy_unit'] = esuGroup;
 
     // Projected HTML Pins
     const hotspotsLayer = document.getElementById('hotspots-layer');
@@ -1587,12 +1574,26 @@
       updatePins();
     }
 
-    window.onload = () => {
-      const loader = document.getElementById('loader');
-      loader.style.opacity = '0';
-      setTimeout(() => loader.remove(), 400);
-      animate();
-    };
+    let started = false;
+    function startApp() {
+      if (started) return;
+      started = true;
+      try {
+        animate();
+      } catch (err) {
+        console.error('3D Init Error:', err);
+      } finally {
+        hideLoader();
+      }
+    }
+
+    if (document.readyState === 'complete') {
+      startApp();
+    } else {
+      window.addEventListener('load', startApp, { once: true });
+      document.addEventListener('DOMContentLoaded', () => setTimeout(startApp, 1500), { once: true });
+      setTimeout(startApp, 4500);
+    }
   </script>
 </body>
 </html>
